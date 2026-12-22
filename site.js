@@ -23,21 +23,21 @@ const returnView=new IntersectionObserver(entries=>{
   else event.target.classList.remove('seen');
  }
 },{threshold:.18});
-for(const node of $$('.sight,.pinned'))returnView.observe(node);
+for(const node of $$('.pinned'))returnView.observe(node);
 
 
 // Each view selects actual assembly items by STEP group or mesh index.
 // The offsets show how items fit. They are not calibrated motion paths.
 const chapters=[
- ['Water to shore','At night, carrying instruments across a bank can slow a survey. We’re designing one robot to log water, soil and air data by time and GPS.','455 × 318 × 161 mm','Revised model dimensions',2.37,.49,0,'all'],
- ['Exploded view','We plan to combine water, soil and air sensors with a light meter. Select a part to see how the robot moves and collects samples.','52 assembly items','SolidWorks assembly',2.64,.39,1,'all'],
- ['Camera & guides','The camera would flag floating litter for the guides to collect. If an animal appears or the image is unclear, the robot must stop approaching and collecting.','2 angled guides','Bow assembly',2.15,.32,.76,'bow'],
- ['Twin thrusters','Two motors drive the robot from the stern. Varying the thrust on each side lets it turn without a rudder.','2 drive units','Illustrative propellers and wake',3.97,-.26,.82,'drive'],
- ['Curved feet','Three feet on each side rotate on servo shafts. The curved tips are designed to grip a gentle bank as the water gets shallow.','6 curved feet','Three per side',3.39,.398,.65,'feet'],
- ['Water sampler','A pinion pulls the rack to draw water into a syringe. The model shows one sampler. We plan four independent samples, alongside pH, turbidity and conductivity readings.','Rack and pinion','Rotary to linear motion',5.94,-.25,.91,'water'],
- ['Soil scoop','On the bank, a separate servo lowers the scoop into the topsoil and lifts it back up. Our next test will measure how much soil stays in the scoop.','1 scoop','Separate soil sample',6.88,-.28,.86,'soil'],
- ['Onboard control','The Raspberry Pi sits under the lid. We plan to sync time-stamped images, readings and sample IDs to the cloud to track microclimate changes over time.','Raspberry Pi 5','Onboard computer',8.48,.68,.74,'brain'],
- ['Back together','Can the robot climb a gentle bank with its samples intact? Our next test will check. Open Habitat Agent to see how a survey team could use the readings.','Water to shore','Planned field trial',8.94,.55,0,'all']
+ ['Water to shore','Twin thrusters and six curved feet are designed to take one robot from water to shore. The goal is to link each water or soil sample to a photo, GPS location and time.',2.37,.49,0,'all'],
+ ['Exploded view','The hull carries a forward camera and separate samplers for water and soil. Each sample would share a time and GPS location with the corresponding readings.',2.64,.39,1,'all'],
+ ['Camera & guides','The camera helps spot floating litter. Two mesh guides channel debris toward the bow. The robot should stop if an animal is nearby.',2.15,.32,.76,'bow'],
+ ['Twin thrusters','Two rear thrusters propel the robot. Changing the thrust on either side steers it through shallow water.',3.97,-.26,.82,'drive'],
+ ['Curved feet','Six curved feet rotate to grip gentle slopes as the robot reaches the bank.',3.39,.398,.65,'feet'],
+ ['Water sampler','A gear pulls back a syringe plunger. We plan to keep four water samples separate and record pH, turbidity and conductivity at each stop.',5.94,-.25,.91,'water'],
+ ['Soil scoop','A motor lowers the scoop into the bank and lifts a separate sample of topsoil.',6.88,-.28,.86,'soil'],
+ ['Onboard control','A Raspberry Pi 5 sits beneath the lid. We plan to pair each photo and sample with a GPS location and time so researchers can compare visits.',8.48,.68,.74,'brain'],
+ ['Field testing','The next test is a full trip from water to shore with the samples intact.',8.94,.55,0,'all']
 ];
 const posters=['whole','exploded','bow','drive','feet','water','soil','brain','whole'];
 const range=$('#explode'),prev=$('#back'),next=$('#next'),rail=$('.rail');
@@ -46,7 +46,7 @@ const controls=chapters.map(([title],i)=>{
  const span=document.createElement('span');span.textContent=title;el.append(span);
  el.onclick=()=>go(i);rail.append(el);return el;
 });
-let current=-1,progress=0,manual=null,viewer,host,raf,active=false,dirty=true,idle=0,fast=false;
+let current=-1,manual=null,viewer,host,raf,active=false,dirty=true,idle=0,fast=false;
 let heroPose=[0,0,1],partPose=[0,0,1],drag=null;
 const canvas=document.createElement('canvas');
 canvas.tabIndex=0;canvas.setAttribute('aria-label','3D robot. Drag or use arrow keys to rotate. Home resets the view.');
@@ -66,7 +66,7 @@ toggleMotion(running);
 motion.onclick=()=>{stopTour();toggleMotion(!running);paintSoon(running)};
 quiet.addEventListener('change',()=>{toggleMotion(!quiet.matches);paintSoon()});
 let playing=false,tourTimer=0,stopY=0,tourStart=0;
-let previousFrame=null,flight=null,coast=null,lastTick=0,goal=0,settleTimer=0,heroScroll=0;
+let previousFrame=null,flight=null,coast=null,lastTick=0,heroScroll=0;
 const curve=t=>t*t*t*(10+t*(6*t-15));
 const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 function stopTour(){
@@ -94,12 +94,8 @@ function go(i,auto=false){
  if(!auto)stopTour();
  const last=host===stage?previousFrame:null;
  i=clamp(i,0,8);
- const h=tech.offsetHeight-$('.pinned').offsetHeight;
- window.scrollTo({top:tech.offsetTop+h*i/8,behavior:'instant'});
- if(auto)stopY=scrollY;
- manual=null;partPose=[0,0,1];dirty=true;sync();
- clearTimeout(settleTimer);displayStep=goal=i;
- updateRange(i);setTitle(i);
+ manual=null;partPose=[0,0,1];dirty=true;
+ setTitle(i);
  if(viewer){
   const ratio=$('.viewport',stage).clientWidth/$('.viewport',stage).clientHeight;
   const from=last||assemblyFrame(0,[0,0,1],null,ratio);
@@ -121,7 +117,7 @@ function setTitle(index){
  if(index===current)return;
  const changed=current>=0;current=index;
  const c=chapters[index];
- ['#partTitle','#partBody','#detail','#detailNote'].forEach((s,i)=>$(s).textContent=c[i]);
+ ['#partTitle','#partBody'].forEach((s,i)=>$(s).textContent=c[i]);
  $('#count').textContent=(current+1)+' / '+chapters.length;
  prev.disabled=index===0;next.disabled=index===8;
  controls.forEach((a,i)=>i===index?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
@@ -137,7 +133,7 @@ function setTitle(index){
  }
 }
 const navLinks=$$('#nav a'),anchors=navLinks.map(a=>$(a.hash));
-let cache,shown,displayStep=0;
+let cache,shown;
 // The same cross-section of a water surface appears on the instrument stage
 // and in the short transition between distant anchors. Rasterize it once.
 const passage=$('.passage'),curtain=$('.tide-cut'),traces=$('.depth canvas');
@@ -186,8 +182,7 @@ function trackChapter(index,reset=false){
  cursor.style.transform='translateX('+target.offsetLeft+'px) scaleX('+target.offsetWidth+')';
 }
 
-// Neighbours use a direct, cancellable scroll. Crossing the long, pinned
-// breakdown takes a single cut, so skipped parts never spin past the viewer.
+// Short scrolls stay continuous. Distant links share a water transition.
 let navigation=null;
 function cancelTravel(){
  if(!navigation)return;
@@ -206,11 +201,9 @@ function travelTo(target,component=null){
  const end=clamp(target.offsetTop,0,limit),delta=end-start;
  const done=()=>{
   setDestination(target.id);
+  window.scrollTo({top:end,behavior:'instant'});
+  sync();
   if(component!==null)go(component);
-  else{
-   window.scrollTo({top:end,behavior:'instant'});
-   sync();
-  }
   const focusTo=component!==null?controls[component]:target;
   if(component===null&&!target.hasAttribute('tabindex'))target.tabIndex=-1;
   focusTo.focus({preventScroll:true});
@@ -266,7 +259,7 @@ window.addEventListener('resize',cancelTravel);
 // No frame loop runs between scroll events.
 const lead=$('.hero .intro'),mission=$('#mission'),bottom=$('.depth');
 const arrivalSections=[$('#agent'),$('#fieldwork'),$('#prototype'),$('#team'),$('#workshop'),$('#pilot')];
-const arrivalNodes=arrivalSections.map(s=>$('.workspace,.comparison,.expedition,.leaders,.gallery,.soundings',s));
+const arrivalNodes=arrivalSections.map(s=>$('.survey,.comparison,.expedition,.leaders,.workshop-media,.soundings',s));
 let arriving=[];
 function setArrivals(){
  arriving=arrivalSections.map(s=>s.offsetTop);
@@ -285,7 +278,7 @@ function parallax(top,h,lab){
   field.style.opacity=String(1-ease((top-cache.heroH)/(cache.missionEnd-cache.heroH))*.72);
  }
  if(lab){
-  const t=clamp((top-cache.top)/cache.travel);
+  const t=clamp((top+h-cache.top)/(h+tech.offsetHeight));
   bottom.style.transform='translate3d('+(-8*t)+'%,0,0) scaleY('+(1-.22*Math.sin(Math.PI*t))+')';
  }
  for(let i=0;i<arriving.length;i++){
@@ -305,13 +298,8 @@ function clearParallax(){
 quiet.addEventListener('change',clearParallax);
 matchMedia('(min-width:881px)').addEventListener('change',clearParallax);
 
-function updateRange(value){
- const lo=Math.floor(value),t=ease((value-lo-.14)/.72);
- if(!viewer&&manual===null)range.value=Math.round(100*mix(chapters[lo][6],chapters[Math.min(8,lo+1)][6],t));
-}
 function measure(){
- const pinned=$('.pinned');
- cache={top:tech.offsetTop,travel:tech.offsetHeight-pinned.offsetHeight,heroH:$('#top').offsetHeight,
+ cache={top:tech.offsetTop,heroH:$('#top').offsetHeight,
         missionEnd:$('#agent').offsetTop,prototype:$('#prototype').offsetTop,
         business:$('#business-model').offsetTop,economics:$('#economics').offsetTop,
         routes:$('#fieldwork').offsetTop,nav:anchors.map(el=>el.offsetTop),end:$('#pilot').offsetTop,workshop:$('#workshop').offsetTop};
@@ -329,7 +317,7 @@ function paintSoon(moving=false){
 }
 function sync(){
  const top=window.scrollY,h=window.innerHeight;
- const lab=top+h>cache.top&&top<cache.top+cache.travel+h;
+ const lab=top+h>cache.top&&top<cache.prototype;
  const prior=shown;shown=top<cache.heroH?hero:lab?stage:null;
  active=lab;
  const headerY=top+29;
@@ -344,23 +332,13 @@ function sync(){
  if(playing&&Math.abs(top-stopY)>2)stopTour();
  parallax(top,h,lab);
  if(prior!==shown){flight=null;coast=null;previousFrame=null;lastTick=0}
- const p=clamp((top-cache.top)/cache.travel)*8;
- const change=Math.abs(p-progress)>.0001;
- if(change){
-   clearTimeout(settleTimer);manual=null;partPose=[0,0,1];flight=null;coast=null;
-   progress=p;goal=quiet.matches?Math.round(p):p;
-   if(!viewer||prior!==shown||quiet.matches||!lab)displayStep=goal;
-   if(!quiet.matches&&lab)settleTimer=setTimeout(()=>{
-     if(manual===null&&!drag&&!flight){goal=Math.round(progress);paintSoon(true)}
-   },155);
- }
- if(!viewer||!lab||quiet.matches){setTitle(Math.round(progress));updateRange(displayStep)}
- if(prior!==shown||dirty||change&&lab||shown===hero&&!quiet.matches)paintSoon(change&&lab||shown===hero&&top>0);
+ if(current===-1)setTitle(0);
+ if(prior!==shown||dirty||shown===hero&&!quiet.matches)paintSoon(shown===hero&&top>0);
  dirty=false;
 }
 function assemblyFrame(index,pose,manual,ratio){
- const c=chapters[index],yaw=c[4]+pose[0],pitch=clamp(c[5]+pose[1],-1.52,1.52);
- const amount=manual??c[6],group=manual===null?c[7]:'all';
+ const c=chapters[index],yaw=c[2]+pose[0],pitch=clamp(c[3]+pose[1],-1.52,1.52);
+ const amount=manual??c[4],group=manual===null?c[5]:'all';
  const states=viewer.items.map(([id,key],i)=>{
   const value=amount;
   const move=viewer.items[i][4].map(m=>m*value);
@@ -388,14 +366,6 @@ function assemblyFrame(index,pose,manual,ratio){
  }
  const span=Math.max(width,height*ratio)*1.095/pose[2];
  return {yaw,pitch,center,span,states};
-}
-function assembled(progress,pose,manual,ratio){
- if(quiet.matches)progress=Math.round(progress);
- const i=Math.floor(progress),t=ease((progress-i-.14)/.72);
- const a=assemblyFrame(i,pose,manual,ratio);
- if(!t||i===8)return a;
- const b=assemblyFrame(i+1,pose,manual,ratio);
- return interpolate(a,b,t,i===0||i===7);
 }
 function interpolate(a,b,t,stagger=false){
  if(t<=0)return a;
@@ -458,18 +428,13 @@ function paint(now=performance.now()){
    if(t<1)moving=true;else revealTime=null;
    frame=oceanView(ratio,(1-t)**3);
  }else{
-   const delta=goal-displayStep;
-   if(Math.abs(delta)>.001&&!quiet.matches){
-     displayStep+=delta*(1-Math.exp(-dt/90));moving=true;
-   }else displayStep=goal;
-   setTitle(Math.round(displayStep));updateRange(displayStep);
    let pose=partPose;
    if(playing&&!quiet.matches){
      const t=clamp((now-tourStart)/5200);
      pose=[partPose[0]+.145*ease(t),partPose[1]+.035*Math.sin(Math.PI*t),partPose[2]];
      moving=true;
    }
-   frame=assembled(displayStep,pose,manual,ratio);
+   frame=assemblyFrame(current,pose,manual,ratio);
  }
  if(flight){
    const t=clamp((now-flight.start)/flight.duration);
@@ -496,9 +461,9 @@ function paint(now=performance.now()){
  host.classList.add('live');
 }
 function reset(){
- stopTour();revealTime=null;clearTimeout(settleTimer);
+ stopTour();revealTime=null;
  if(host===hero)heroPose=[0,0,1];
- else {manual=null;displayStep=goal=current;partPose=[0,0,1];updateRange(current)}
+ else {manual=null;partPose=[0,0,1];}
  fly(640);
 }
 $$('[data-reset]').forEach(b=>b.onclick=reset);
@@ -506,7 +471,7 @@ function zoom(factor){stopTour();partPose[2]=clamp(partPose[2]*factor,.52,3);fly
 $('#zin').onclick=()=>zoom(1.23);$('#zout').onclick=()=>zoom(1/1.23);
 range.oninput=()=>{
  const first=manual===null;
- stopTour();clearTimeout(settleTimer);displayStep=goal=current;
+ stopTour();
  manual=Number(range.value)/100;
  if(first)fly(480);else paintSoon(true);
 };
@@ -545,9 +510,8 @@ canvas.addEventListener('keydown',e=>{
  e.preventDefault();paintSoon();
 });
 function fallback(){
- chapters[0][1]='Browse the CAD views with the arrows. Live rotation requires WebGL 2 in a recent browser.';
  tech.classList.remove('is-live');tech.classList.add('is-rest');viewer=null;host?.classList.remove('live');canvas.remove();document.body.classList.add('fallback');
- current=-1;setTitle(Math.round(progress));$('.drag').hidden=true;$('.view-tools').hidden=true;$('.range').hidden=true;
+ const view=current;current=-1;setTitle(Math.max(view,0));$('.drag').hidden=true;$('.view-tools').hidden=true;$('.range').hidden=true;
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
 async function init(){
@@ -663,34 +627,6 @@ for(const event of ['pointerdown','focusin','keydown','input']){
  $('.comparison').addEventListener(event,stopPreview,{once:true});
 }
 quiet.addEventListener('change',stopPreview,{once:true});
-// A self-contained briefing. Manual stepping never changes the interactive case.
-const story=$('#story'),scenes=$$('.story-scenes article',story);
-const [backSlide,nextSlide,playSlides]=$$('.story-controls button',story);
-let slide=0,slideTimer;
-function showSlide(index,play=false){
- clearTimeout(slideTimer);
- slideTimer=null;
- slide=clamp(index,0,scenes.length-1);
- scenes.forEach((node,i)=>node.hidden=i!==slide);
- $('.story-controls span',story).textContent=(slide+1)+' / '+scenes.length;
- backSlide.disabled=!slide;
- nextSlide.disabled=slide===scenes.length-1;
- playSlides.textContent=nextSlide.disabled?'Replay':play?'Pause':'Play';
- if(play&&!nextSlide.disabled)slideTimer=setTimeout(()=>showSlide(slide+1,true),7200);
-}
-$('#openStory').onclick=()=>{story.showModal();showSlide(0,!quiet.matches)};
-backSlide.onclick=()=>showSlide(slide-1);
-nextSlide.onclick=()=>showSlide(slide+1);
-playSlides.onclick=()=>showSlide(nextSlide.disabled?0:slide,!slideTimer);
-$('.story-head button',story).onclick=$('a',story).onclick=()=>story.close();
-story.onclose=()=>{clearTimeout(slideTimer);slideTimer=null};
-story.onkeydown=e=>{
- if(['ArrowLeft','ArrowRight'].includes(e.key)){
-  e.preventDefault();showSlide(slide+(e.key==='ArrowRight'?1:-1));
- }
-};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&story.open)showSlide(slide)});
-quiet.addEventListener('change',()=>{if(story.open)showSlide(slide)});
 const layoutObserver=new ResizeObserver(measure);
 for(const el of $$('.market-page,#prototype,#fieldwork,#mission'))layoutObserver.observe(el);
 const cinema=$('#cinema'),video=$('video',cinema);
@@ -699,11 +635,33 @@ $$('[data-film]').forEach(b=>b.onclick=()=>{
  $('p',cinema).textContent=model?'Tide Trace prototype · Bench demonstration':'Water sampler · Rack and pinion in motion';
  cinema.showModal();video.play().catch(()=>{});
 });
+const fieldClips=$$('[data-field]');
+function playField(index){
+ const clip=fieldClips[index],name=$('b',clip).textContent;
+ const next=document.createElement('button');
+ next.textContent=index===fieldClips.length-1?'First clip ↺':'Next clip →';
+ next.onclick=()=>playField((index+1)%fieldClips.length);
+ cinema.classList.add('field-player');
+ cinema.setAttribute('aria-label',name+' · Field test');
+ $('p',cinema).replaceChildren(clip.dataset.note,next);
+ video.src='assets/field/'+clip.dataset.field+'.mp4';
+ if(!cinema.open)cinema.showModal();
+ else next.focus({preventScroll:true});
+ video.play().catch(()=>{});
+}
+$('#watchField').onclick=()=>playField(0);
+fieldClips.forEach((clip,i)=>clip.onclick=()=>playField(i));
+cinema.addEventListener('close',()=>{
+ if(!cinema.classList.contains('field-player'))return;
+ cinema.classList.remove('field-player');
+ cinema.setAttribute('aria-label','Prototype video');
+ $('p',cinema).replaceChildren();
+});
 $('.close',cinema).onclick=()=>cinema.close();
 cinema.addEventListener('click',e=>{if(e.target===cinema)cinema.close()});
 cinema.addEventListener('close',()=>{video.pause();video.removeAttribute('src');video.load()});
 // A fixed, credited satellite view anchors the proposed path. Station readings
-// and species pairings are fictional. S1 is the earlier visit in Habitat Agent.
+// and species pairings are fictional. S1 shows the initial visit, before three dusk revisits.
 const samples=[
  {time:'17:30',readings:['7.3','5.8','312'],species:'Eastern golden frog',latin:'Pelophylax plancyi',file:'Rana_plancyi04.jpeg',by:'Pierre Fidenci',license:'by-sa/3.0'},
  {time:'17:40',readings:['7.2','7.1','326'],species:'Paddy frog',latin:'Fejervarya multistriata',file:'Fejervarya_multistriata.jpg',by:'Marco Chan',license:'by/4.0'},
@@ -714,43 +672,22 @@ const samples=[
 const waterFields=[['pH',''],['Turbidity','NTU'],['Conductivity','µS/cm']];
 const bankFields=[['Air humidity','% RH'],['Light','lux'],['Topsoil ID','']];
 const stops=$$('.points button'),arrows=$$('.step-station button'),wildlife=$('#wildlife'),photoZoom=$('#photoZoom');
-// Compare two illustrative routes, keeping station IDs and observations fixed.
-// The original is for comparison only. It never becomes an approved field plan.
-const mapPanel=$('.expedition'),track=$('#waterTrack'),pathButtons=$$('[data-path]');
-const toC='M336 528 C288 498 259 422 275 357 S510 292 527 272 ';
-const fromD=' C564 70 621 128 695 169';
-const detour=toC+'C612 227 598 149 514 98'+fromD;
-const direct=toC+'C557 237 464 140 514 98'+fromD;
-function drawPath(mode){
- const avoid=mode==='detour';
- mapPanel.dataset.route=mode;
- pathButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.path===mode)));
- track.setAttribute('d',avoid?detour:direct);
- const distance=track.getTotalLength();
- $$('.course-arrows path').forEach((arrow,i)=>{
-  const pos=distance*[.106,.368,.65,.872][i];
-  const a=track.getPointAtLength(pos),b=track.getPointAtLength(pos+1);
-  const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
-  arrow.setAttribute('transform','translate('+a.x+' '+a.y+') rotate('+angle+')');
- });
- $('#pathReason').textContent=avoid
-  ?'The detour skirts the breeding area. Slow down and reduce noise near its edge.'
-  :'The direct path crosses the breeding area. Reject this route to avoid disturbing frogs or damaging eggs.';
-}
-pathButtons.forEach(button=>button.onclick=()=>{
- if(button.getAttribute('aria-pressed')==='true')return;
- drawPath(button.dataset.path);
- if(!quiet.matches){
-  $('.motion-path').animate([{strokeDashoffset:'0',opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.87},{strokeDashoffset:'-.954',opacity:0}],{duration:1850,easing:'ease-in-out'});
- }
+// Keep the detour and the dashed alternative visible together.
+const track=$('#waterTrack');
+
+const distance=track.getTotalLength();
+$$('.course-arrows path').forEach((arrow,i)=>{
+ const pos=distance*[.106,.368,.65,.872][i];
+ const a=track.getPointAtLength(pos),b=track.getPointAtLength(pos+1);
+ const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ arrow.setAttribute('transform','translate('+a.x+' '+a.y+') rotate('+angle+')');
 });
-drawPath('detour');
 let stopIndex=0;
 function selectStop(i){
  stopIndex=(i+stops.length)%stops.length;
  const item=samples[stopIndex],btn=stops[stopIndex],bank=stopIndex===stops.length-1;
  stops.forEach((b,j)=>b.setAttribute('aria-pressed',String(stopIndex===j)));
- $('#sampleText').textContent=(bank?'First visit · S1-T':'Water sample '+btn.textContent)+' · '+item.time;
+ $('#sampleText').textContent=(bank?'Bank S1 · First visit':'Water sample '+btn.textContent)+' · '+item.time;
  $('#sampleName').textContent=item.species;
  $('#scientific').textContent=item.latin;
  wildlife.src=$('img',btn).src;
@@ -758,7 +695,7 @@ function selectStop(i){
  wildlife.style.objectPosition=item.position||'50% 50%';
  const author=$('#author'),license=$('#licence');
  author.href='https://commons.wikimedia.org/wiki/File:'+item.file;
- author.textContent='Photo by '+item.by;
+ author.textContent='Reference photo by '+item.by;
  license.href=item.license?'https://creativecommons.org/licenses/'+item.license+'/':'https://commons.wikimedia.org/wiki/File:'+item.file+'#Licensing';
  license.textContent=item.license?'CC '+item.license.replace('/',' ').toUpperCase():'Public domain';
  const cells=(bank?bankFields:waterFields).map(([name,unit],j)=>{
@@ -779,13 +716,7 @@ stops.forEach((btn,i)=>{
  };
 });
 arrows.forEach((btn,i)=>btn.onclick=()=>selectStop(stopIndex+(i?1:-1)));
-selectStop(0);
-// The case links directly to S1. The comparison view never overrides the proposed detour.
-$('#routeLink').addEventListener('click',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
- drawPath('detour');
- selectStop(stops.length-1);
-});
+selectStop(stops.length-1);
 $('.species-photo').onclick=()=>{
  const img=$('img',photoZoom);
  img.src=wildlife.src;img.alt=wildlife.alt;
@@ -796,14 +727,13 @@ $('button',photoZoom).onclick=()=>photoZoom.close();
 photoZoom.onclick=e=>{if(e.target===photoZoom)photoZoom.close()};
 const strip=$('.strip'),[lastPic,nextPic]=$$('.gallery-controls button');
 const picks=$('.gallery-picks'),photos=$$('figure',strip);
-$('#workshop .chapter-title').append(picks);
 function scrollGallery(index){
  const delta=photos[1].offsetLeft-photos[0].offsetLeft;
  strip.scrollTo({left:delta*clamp(index,0,photos.length-1),behavior:quiet.matches?'instant':'smooth'});
 }
 const previews=photos.map((figure,i)=>{
  const btn=document.createElement('button'),img=$('img',figure).cloneNode();
- btn.type='button';btn.setAttribute('aria-label',$('figcaption',figure).textContent);
+ btn.type='button';btn.setAttribute('aria-label','Photo '+(i+1)+' of '+photos.length+'. '+img.alt);
  img.alt='';btn.append(img);picks.append(btn);
  btn.onclick=()=>scrollGallery(i);
  return btn;

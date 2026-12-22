@@ -89,39 +89,4 @@ cinema.addEventListener('close',()=>{
  title.replaceChildren();
  playingClip.focus({preventScroll:true});playingClip=null;
 });
-
-// Buyer costs use the proposed unit price and one paid account. No service
-// package, internal production costs or assumed labor savings are added.
-const hardware=9999,fee=120,months=12,total=hardware+months*fee;
-const savings=$('#saving'),result=$('#result'),marker=$('.payback-point');
-const tabs=[...document.querySelectorAll('.cost-tabs button')];
-const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2});
-function scenario(){
- const amount=savings.valueAsNumber;
- const valid=savings.validity.valid&&Number.isFinite(amount)&&amount>=0&&amount<=Number.MAX_SAFE_INTEGER/months;
- const annual=valid?amount*months:0;
- const scale=Math.ceil(Math.max(total,annual)/1000)*1000;
- const y=cost=>150*(1-cost/scale);
- $('#yTop').textContent='¥'+compact.format(scale);
- $('.cost-line').setAttribute('d','M0 '+y(hardware)+' L500 '+y(total));
- $('.save-line').setAttribute('d',valid?'M0 150 L500 '+y(annual):'');
- const crossing=amount>fee?hardware/(amount-fee):Infinity;
- marker.hidden=!valid||crossing>months;
- if(!marker.hidden){
-   marker.style.left=(100*crossing/months)+'%';
-   marker.style.top=(100*y(amount*crossing)/150)+'%';
- }
- const roi=(annual-total)/total*100;
- const payback=crossing<=months?'Payback in month '+Math.ceil(crossing):'No payback in year 1';
- result.textContent=valid?'Year 1 ROI  '+roi.toLocaleString('en',{maximumFractionDigits:2})+'%  ·  '+payback:'Enter a nonnegative monthly amount in yuan, up to two decimal places.';
-}
-tabs.forEach(tab=>tab.onclick=()=>{
- for(const t of tabs){
-  t.setAttribute('aria-pressed',String(t===tab));
-  document.getElementById(t.getAttribute('aria-controls')).hidden=t!==tab;
- }
-});
-savings.oninput=scenario;
-$('#resetSaving').onclick=()=>{savings.value=(total/months).toFixed(2);scenario()};
-scenario();
 })();
