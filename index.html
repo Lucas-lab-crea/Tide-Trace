@@ -4,17 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eff6fa">
-<meta name="description" content="Tide Trace is developing an amphibious robot and AI software to help researchers survey frog habitats and plan return visits around sensitive breeding sites.">
-<title>Tide Trace — For the life at the water’s edge.</title>
+<meta name="description" content="Explore Tide Trace, a student-built amphibious survey robot for sampling water and soil along one shoreline route. Inspect the CAD assembly and see the prototype at work.">
+<title>Tide Trace — One survey. Water and shore.</title>
 <link rel="icon" type="image/svg+xml" href="assets/symbol.svg">
 <link rel="preload" href="assets/estuary.webp" as="image">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="market.css">
 <script defer src="assets/mark.js"></script>
-<script defer src="mechanisms.js"></script>
 <script defer src="renderer.js"></script>
 <script defer src="site.js"></script>
-<script defer src="market.js"></script>
 <script defer src="assets/motion.js"></script>
 <script defer src="assets/assembly.js"></script>
 </head>
@@ -34,7 +31,7 @@
 <header class="mast">
  <a href="#top" class="brand" aria-label="Tide Trace home"><img src="assets/tide-trace.svg" width="150" height="33" alt="Tide Trace"></a>
  <nav id="nav" aria-label="Main">
-  <a href="#mission">Mission</a><a href="#agent">Habitat Agent</a><a href="#fieldwork">Routes</a><a href="#technology">Robot</a><a href="#prototype">Prototype</a><a href="#market">Market</a><a href="#team">Team</a>
+  <a href="#mission">Mission</a><a href="#technology">Technology</a><a href="#prototype">Prototype</a><a href="#team">Team</a>
  </nav>
  <a class="pilot" href="#pilot">Pilot with us <svg><use href="#diag"/></svg></a>
  <button class="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
@@ -43,10 +40,11 @@
 <section class="hero" id="top" aria-label="Tide Trace">
  <div class="estuary"></div>
  <div class="intro">
-  <h1><span>For the life</span> <span>at the water’s edge.</span></h1>
+  <h1><span>One survey.</span> <span>Water and shore.</span></h1>
+  <p>An amphibious robot for collecting water and soil samples along a single shoreline route.</p>
   <div class="actions">
    <a href="#technology" class="pill"><svg><use href="#box"/></svg>Explore in 3D</a>
-   <button class="watch" id="watchField" aria-haspopup="dialog"><span><svg><use href="#play"/></svg></span>Watch field test</button>
+   <button class="watch" data-film="robot"><span><svg><use href="#play"/></svg></span>Watch prototype</button>
   </div>
  </div>
  <div class="hero-model model" id="heroModel">
@@ -59,112 +57,31 @@
   </div>
  </div>
  <div class="hero-foot">
-  <div class="drag"><button class="round" data-reset="hero" aria-label="Reset robot view"><svg><use href="#reset"/></svg></button></div>
+  <a href="#mission" class="down"><svg><use href="#ar"/></svg>Scroll to discover</a>
+  <div class="drag"><svg viewBox="0 0 30 24"><use href="#orbit"/></svg><span>Drag to rotate</span><button class="round" data-reset="hero" aria-label="Reset robot view"><svg><use href="#reset"/></svg></button></div>
  </div>
 </section>
 
 <section id="mission" class="mission">
- <figure class="habitat">
-  <img src="assets/habitat.webp" alt="A dark-spotted frog in grass, photographed by DrewHeath." width="2400" height="1590" loading="lazy">
- </figure>
+ <div class="field-pair">
+  <figure><img src="assets/port.webp" alt="Port cranes seen from the water under heavy clouds." width="1920" height="1440" loading="lazy"></figure>
+  <figure><img src="assets/tidal-flat.webp" alt="A group walking across the exposed shore at low tide." width="960" height="720" loading="lazy"></figure>
+ </div>
  <div class="mission-text">
-  <h2 data-in>An amphibious robot<br>for amphibian conservation.</h2>
-  <p data-in>A frog survey left us with a question. If we spot a frog at dusk and miss it the next evening, how can we tell whether its habitat has changed?</p>
-  <p data-in>We’re designing Tide Trace to pair each photo with readings of humidity, light and water quality. An AI agent would help researchers decide what to check next and where to return.</p>
- </div>
-</section>
-
-<section id="agent" class="agent" aria-labelledby="agentTitle">
- <div class="agent-intro">
-  <div><div class="system-label"><span>01</span>AI habitat assessment</div><h2 id="agentTitle" data-in>Habitat Agent</h2></div>
-  <p data-in>Habitat Agent would compare visits at the same time of day and flag readings outside the range a species needs, based on published research.</p>
- </div>
- <article id="survey" class="survey" data-in aria-label="Simulated habitat comparison report">
-  <div class="readings">
-   <h3>Bank S1 at dusk <span>Simulated data · Fictional species</span></h3>
-   <div class="metric">
-    <div><strong>Air humidity</strong><b>60–63%</b></div>
-    <div class="meter" style="--start:60%;--width:3%;--ref:75%;--band:10%" aria-hidden="true"></div>
-    <span>Example range <b>75–85%</b></span>
-   </div>
-   <div class="metric">
-    <div><strong>Light level</strong><b>730–770 lux</b></div>
-    <div class="meter" style="--start:73%;--width:4%;--ref:30%;--band:20%" aria-hidden="true"></div>
-    <span>Example range <b>300–500 lux</b></span>
-   </div>
-  </div>
-  <div class="finding">
-   <h3>Drier and brighter.</h3>
-   <p>The first visit to S1 at dusk showed 82% humidity and 420 lux. On three later evenings, S1 was drier and brighter. A nearby bank stayed within both ranges.</p>
-   <p><strong>Next step</strong> Ask a field researcher to check whether S1 has lost shade. A missed sighting alone can’t tell us the frogs have left.</p>
-  </div>
- </article>
-</section>
-
-<section class="route" id="fieldwork" aria-labelledby="recordHeading">
- <div class="route-head">
-  <div><div class="system-label"><span>02</span>Adaptive route planning</div><h2 data-in id="recordHeading">A quieter route</h2></div>
-  <p data-in>On this simulated first visit to Xixi Wetland, the route connects four water stations to bank S1. Between C and D, the robot would detour around a frog breeding site.</p>
- </div>
- <div class="expedition" data-in data-ui data-route="detour">
-  <div class="satellite">
-   <a class="basemap" href="https://www.google.com/maps/@30.26893,120.06150,19z/data=!3m1!1e3" target="_blank" rel="noopener noreferrer" aria-label="Xixi Wetland, Hangzhou on Google Maps. Imagery ©2026 Maxar Technologies. Map data ©2026 Google.">
-    <img src="assets/xixi.webp" alt="Satellite view of the waterways near the Wetland Botanic Garden in Xixi Wetland, Hangzhou." loading="lazy" width="1720" height="1300">
-   </a>
-   <svg viewBox="0 0 860 650" aria-hidden="true" class="track">
-    <defs>
-     <pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
-      <rect width="11" height="11" fill="#ffa735" fill-opacity=".33" stroke="none"/>
-      <path d="M0 0V11" stroke="#ffce83" stroke-width="3"/>
-     </pattern>
-    </defs>
-    <path d="M455 186H355L314 145H246" stroke="#ffda9e" stroke-width="2.3"/>
-    <ellipse cx="497" cy="186" rx="48" ry="45" fill="url(#hatch)" stroke="#ffca75" stroke-width="3"/>
-    <path class="rejected" d="M527 272 C557 237 464 140 514 98" stroke="white" stroke-width="3" stroke-dasharray="6 10" opacity=".55"/>
-    <path id="waterTrack" pathLength="1" d="M336 528 C288 498 259 422 275 357 S510 292 527 272 C612 227 598 149 514 98 C564 70 621 128 695 169"/>
-    <use href="#waterTrack" class="way"/>
-    
-    <g class="course-arrows"><path d="M-10 -8L8 0L-10 8"/><path d="M-10 -8L8 0L-10 8"/><path d="M-10 -8L8 0L-10 8"/><path d="M-10 -8L8 0L-10 8"/></g>
-   </svg>
-   <span class="zone-label">Breeding area</span>
-   <div class="points" role="group" aria-label="Simulated survey stations from water to shore">
-    <button type="button" data-x="336" data-y="528" aria-pressed="false" aria-label="A, water sample"><img alt="" loading="lazy" src="assets/plancyi.webp">A</button>
-    <button type="button" data-x="275" data-y="357" aria-pressed="false" aria-label="B, water sample"><img alt="" loading="lazy" src="assets/multistriata.webp">B</button>
-    <button type="button" data-x="527" data-y="272" aria-pressed="false" aria-label="C, water sample"><img alt="" loading="lazy" src="assets/gargarizans.webp">C</button>
-    <button type="button" data-x="514" data-y="98" aria-pressed="false" aria-label="D, water sample"><img alt="" loading="lazy" src="assets/fissipes.webp">D</button>
-    <button type="button" data-x="695" data-y="169" aria-pressed="true" aria-label="S1, bank and topsoil sample"><img alt="" loading="lazy" src="assets/nigromaculatus.webp">S1</button>
-   </div>
-  </div>
-  <div class="station">
-   <div class="station-bar">
-    <span id="sampleText">Bank S1 · First visit · 18:10</span>
-    <div class="step-station">
-     <button type="button" aria-label="Previous station"><svg class="left"><use href="#ar"/></svg></button>
-     <button type="button" aria-label="Next station"><svg><use href="#ar"/></svg></button>
-    </div>
-   </div>
-   <button class="species-photo" type="button" aria-label="Enlarge reference photograph" aria-haspopup="dialog">
-    <img id="wildlife" loading="lazy" src="assets/nigromaculatus.webp" alt="Black-spotted frog reference photo">
-    
-   </button>
-   <div class="station-body" aria-live="polite" aria-atomic="true">
-    <h3 id="sampleName"></h3>
-    <i id="scientific"></i>
-    <dl id="measurements"></dl>
-   </div>
-   <div class="credit"><a id="author" target="_blank" rel="noopener noreferrer"></a><span> · </span><a id="licence" target="_blank" rel="noopener noreferrer"></a></div>
-  </div>
+  <h2 data-in>Tides shift.<br><em>Sites change.</em></h2>
+  <p data-in>At Beilun Port and Baoshan Wharf, we saw how the waterline shifts. A spot you can reach by boat at high tide may be exposed mud when you return.</p>
+  <p data-in>We designed Tide Trace to collect water and bank soil on one trip, keeping each sample linked to its time, location and photo.</p>
+  <a data-in class="text-link" href="#technology">Look inside the robot <svg><use href="#ar"/></svg></a>
  </div>
 </section>
 
 <section id="technology" class="tech scene" aria-label="Interactive CAD assembly">
  <div class="pinned">
-  <div class="depth" aria-hidden="true"><canvas width="1680" height="490"></canvas></div>
-  <div class="system-label"><span>03</span>Amphibious monitoring</div>
   <div class="term">
    <div class="description" aria-live="polite" aria-atomic="true">
-    <h2 id="partTitle">Water to shore</h2>
-    <p id="partBody">Twin thrusters and six curved feet are designed to take one robot from water to shore. The goal is to link each water or soil sample to a photo, GPS location and time.</p>
+    <h2 id="partTitle">Inside Tide Trace</h2>
+    <p id="partBody">Scroll to separate the assembly, then examine the mechanisms that take the robot from open water onto the bank.</p>
+    <div class="spec"><b id="detail">455 × 318 × 161 mm</b><span id="detailNote">Revised model dimensions</span></div>
    </div>
    <div class="nextprev"><button id="back" class="round" aria-label="Previous component"><svg class="left"><use href="#ar"/></svg></button><span id="count">1 / 9</span><button id="next" class="round" aria-label="Next component"><svg><use href="#ar"/></svg></button></div>
   </div>
@@ -172,7 +89,6 @@
    <img class="still" src="assets/whole.webp" width="1100" height="760" loading="lazy" alt="Assembled robot in perspective">
    <div class="viewport"></div>
    <div class="view-tools">
-    <button id="motion" type="button" hidden><svg><use href="#pause"/></svg><span>Pause motion</span></button>
     <button id="tour" aria-pressed="false" type="button"><svg><use href="#play"/></svg><span>Play tour</span></button>
     <button class="round" id="zin" aria-label="Zoom in"><svg><use href="#plus"/></svg></button>
     <button class="round" id="zout" aria-label="Zoom out"><svg><use href="#minus"/></svg></button>
@@ -181,13 +97,14 @@
    <div class="range"><label for="explode">Assembled</label><input id="explode" type="range" min="0" max="100" value="0" aria-label="Assembly separation"><label for="explode">Exploded</label></div>
   </div>
   <nav class="rail" aria-label="Select a component"></nav>
+  <a class="skip" href="#prototype">Skip to prototype <svg class="below"><use href="#ar"/></svg></a>
   <noscript><p>The model needs JavaScript for rotation. The design combines twin thrusters, six feet, a camera, collection guides, a syringe and a soil scoop.</p></noscript>
  </div>
 </section>
 
 <section class="proto" id="prototype">
- <div class="chapter-title"><h2 data-in>From CAD to the field</h2>
-  <p data-in>We tested the curved feet at the shoreline and the water sampler on the bench. A floating bottle helped us test the camera and front guides. Next comes a full trip from water to shore with samples intact.</p>
+ <div class="chapter-title"><h2 data-in>From CAD to the bench</h2>
+  <p data-in>We built the hull and mounted the camera, feet and sampling mechanism. Compare the assembly with our first build, then watch the moving parts.</p>
  </div>
  <div class="comparison" data-in>
   <div class="frame">
@@ -200,247 +117,66 @@
    <div class="compare" role="group" aria-label="Compare design and build">
     <button aria-pressed="false" data-view="build">Prototype</button><button class="active" aria-pressed="true" data-view="both">Compare</button><button aria-pressed="false" data-view="cad">CAD model</button>
    </div>
-   <button class="play-film" data-film="robot"><svg><use href="#play"/></svg>Bench test</button>
+   <button class="play-film" data-film="robot"><svg><use href="#play"/></svg>Watch prototype</button>
   </div>
  </div>
- <div class="field-tests" data-in>
-  <div class="field-grid">
-   <button data-field="feet" data-note="The curved feet turn at the shoreline as the bow reaches shallow water." aria-haspopup="dialog">
-    <span><img loading="lazy" src="assets/field/feet.jpg" alt=""><svg><use href="#play"/></svg></span>
-    <b>Shoreline test</b><time>0:10</time>
-   </button>
-   <button data-field="turn" data-note="The prototype approaches a floating bottle in shallow water." aria-haspopup="dialog">
-    <span><img loading="lazy" src="assets/field/turn.jpg" alt=""><svg><use href="#play"/></svg></span>
-    <b>Bottle approach</b><time>0:05</time>
-   </button>
-   <button data-field="camera" data-note="The control screen shows the camera feed and a green box around the bottle." aria-haspopup="dialog">
-    <span><img loading="lazy" src="assets/field/camera.jpg" alt=""><svg><use href="#play"/></svg></span>
-    <b>Onboard camera</b><time>0:12</time>
-   </button>
-   <button data-field="guides" data-note="The bottle moves between the two mesh guides at the bow." aria-haspopup="dialog">
-    <span><img loading="lazy" src="assets/field/guides.jpg" alt=""><svg><use href="#play"/></svg></span>
-    <b>Front guides</b><time>0:07</time>
-   </button>
-  </div>
-  <button class="play-film" data-film="sampler"><svg><use href="#play"/></svg>Syringe bench test</button>
+ <div class="bench-text">
+  <div data-in><h3>One syringe stroke</h3><p>A small gear turns against a straight rack. The rack pulls the plunger back to draw in water. Our next check is how consistently the mechanism fills the syringe.</p></div>
+  <button data-in class="video-card" data-film="sampler"><video muted playsinline preload="none" poster="assets/sampler.jpg" src="assets/sampler.mp4" width="1280" height="720" aria-hidden="true"></video><span><svg><use href="#play"/></svg>Watch mechanism</span></button>
  </div>
 </section>
 
-<section class="market-page" id="market" aria-labelledby="opportunityTitle">
- <div class="market-heading">
-  <h2 id="opportunityTitle">Market Opportunity</h2>
+<section class="route" id="fieldwork">
+ <div class="map-copy">
+  <h2 data-in>One route,<br>one record.</h2>
+  <p data-in>Our survey plan assigns four water samples to sites A–D and one soil sample to the bank. Select a stop to see what the crew would record.</p>
+  <div class="sample" aria-live="polite"><h3 id="sampleName">A · First water sample</h3><p id="sampleText">Photograph the starting point. Save the time and location against sample A before moving on.</p></div>
  </div>
- <div class="interviews" role="group" aria-label="Interview with Huang Shuang">
-  <div class="interview-byline"><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M2 9v4m4-8v12M10 2v18M14 7v8m4-11v14m4-12v10m4-7v4"/></svg>Expert interview · Huang Shuang</div>
-  <div class="clip-row">
-   <button data-clip="sampling" aria-haspopup="dialog">
-    <strong>Why sample water and soil together?</strong>
-    <span class="clip-still"><img src="assets/interviews/sampling.jpg" alt="" loading="lazy" width="1152" height="720"><span><svg><use href="#play"/></svg></span><time datetime="PT65S">1:05</time></span>
-   </button>
-   <button data-clip="climate" aria-haspopup="dialog">
-    <strong>Why track microclimates over time?</strong>
-    <span class="clip-still"><img src="assets/interviews/climate.jpg" alt="" loading="lazy" width="1152" height="720"><span><svg><use href="#play"/></svg></span><time datetime="PT87S">1:27</time></span>
-   </button>
-   <button data-clip="routes" aria-haspopup="dialog">
-    <strong>How can crews avoid disturbing frogs?</strong>
-    <span class="clip-still"><img src="assets/interviews/routes.jpg" alt="" loading="lazy" width="1152" height="720"><span><svg><use href="#play"/></svg></span><time datetime="PT36S">0:36</time></span>
-   </button>
-  </div>
- </div>
- <div class="opportunity-grid">
-  <div class="market-needs">
-   <h3>Who we aim to serve</h3>
-   <p>We plan to pilot Tide Trace with amphibian researchers and conservation teams in the Yangtze River Delta.</p>
-   <dl>
-    <div><dt>Field costs</dt><dd>Moving equipment between water and shore costs researchers time.</dd></div>
-    <div><dt>Analysis time</dt><dd>Environmental consultants must check field readings against published studies.</dd></div>
-    <div><dt>Disturbance</dt><dd>Wetland managers need to monitor habitats without disturbing breeding frogs.</dd></div>
-   </dl>
-  </div>
-  <figure class="market-size">
-   <h3>Annual market scenario</h3>
-   <p>We assume the buyer counts below and an annual monitoring budget of ¥50,000 per institution.</p>
-   <div class="market-levels">
-    <svg class="scope-art" viewBox="0 0 290 240" preserveAspectRatio="none" aria-hidden="true">
-     <g><circle cx="121" cy="120" r="116" fill="#c7e2e9"/><path d="M121 17H288"/><circle cx="121" cy="17" r="4"/></g>
-     <g><circle cx="121" cy="155" r="81" fill="#76cabc"/><path d="M121 96H288"/><circle cx="121" cy="96" r="4"/></g>
-     <g><circle cx="121" cy="190" r="46" fill="#102c46"/><path d="M121 177H288"/><circle cx="121" cy="177" r="4"/></g>
-    </svg>
-    <dl>
-     <div><dt><b>TAM</b> Worldwide <small>50,000 institutions</small></dt><dd>¥2.5B</dd></div>
-     <div><dt><b>SAM</b> China <small>3,000 institutions</small></dt><dd>¥150M</dd></div>
-     <div><dt><b>SOM</b> Yangtze River Delta <small>50 institutions · first 3 years</small></dt><dd>¥2.5M</dd></div>
-    </dl>
-   </div>
-  </figure>
- </div>
-</section>
-
-<section class="market-page" id="business-model" aria-labelledby="businessTitle">
- <div class="market-heading">
-  <h2 id="businessTitle">Business Model</h2>
- </div>
- <p class="market-intro">Under our proposed pricing, teams could buy a robot and subscribe to Habitat Agent for regular surveys, or hire us for a single assessment.</p>
- <div class="revenue-map">
-  <div class="revenue-device" aria-hidden="true">
-   <svg viewBox="0 0 560 420" class="depth-rings">
-    <g transform="translate(267 260) rotate(-9)">
-     <ellipse rx="256" ry="111"/><ellipse rx="232" ry="100"/><ellipse rx="202" ry="87"/><ellipse rx="163" ry="70"/><ellipse rx="120" ry="51"/>
-     <path d="M-217 59A256 111 0 0 0 71 107M183 -78A256 111 0 0 1 256 0"/>
-     <circle cx="-217" cy="59" r="4"/><circle cx="71" cy="107" r="4"/>
-    </g>
-   </svg>
-   <img loading="lazy" src="assets/whole.webp" alt="" width="1642" height="1298">
-  </div>
-  <svg viewBox="0 0 200 300" class="revenue-lines" preserveAspectRatio="none" aria-hidden="true">
+ <div class="chart" data-in>
+  <svg viewBox="0 0 620 500" aria-hidden="true">
    <defs>
-    <path id="revUnit" pathLength="1" d="M2 150C91 150 77 50 158 50H194"/>
-    <path id="revPlan" pathLength="1" d="M2 150H194"/>
-    <path id="revService" pathLength="1" d="M2 150C91 150 77 250 158 250H194"/>
+    <path id="coast" d="M-55 8Q40 150 168 122T349 155T370 296Q333 377 451 371T701 459V-230H-55Z"/>
    </defs>
-   <g><use href="#revUnit"/><use href="#revUnit"/><circle cx="194" cy="50" r="3"/></g>
-   <g><use href="#revPlan"/><use href="#revPlan"/><circle cx="194" cy="150" r="3"/></g>
-   <g><use href="#revService"/><use href="#revService"/><circle cx="194" cy="250" r="3"/></g>
+   <g class="contour">
+    <use href="#coast" x="-145" y="176"/><use href="#coast" x="-123" y="155"/>
+    <use href="#coast" x="-106" y="126"/><use href="#coast" x="-82" y="103"/>
+    <use href="#coast" x="-70" y="85"/><use href="#coast" x="-53" y="63"/>
+    <use href="#coast" x="-37" y="40"/><use href="#coast" x="-16" y="18"/>
+    <use href="#coast" class="land"/><use href="#coast" x="23" y="-18"/><use href="#coast" x="57" y="-47"/>
+    <use href="#coast" x="79" y="-78"/><use href="#coast" x="96" y="-108"/>
+    <use href="#coast" x="135" y="-150"/><use href="#coast" x="168" y="-193"/>
+   </g>
+   <path class="route-line" d="M86 352 Q107 252 193 243T295 339T412 435Q516 447 511 302"/>
   </svg>
-  <div class="revenue-options">
-   <article>
-    <h3>Hardware sales</h3><strong>¥9,999 <small>per robot</small></strong>
-    <p>An amphibious robot with GPS, environmental sensors and water and soil samplers.</p>
-   </article>
-   <article>
-    <h3>AI subscription</h3><strong>¥120 <small>per month</small></strong>
-    <p>Habitat Agent would compare site conditions with species requirements and recommend where to return.</p>
-   </article>
-   <article>
-    <h3>Ecological assessments</h3><strong>¥18,888 <small>avg. per project</small></strong>
-    <p>Each project includes robot rental, a field survey and a habitat or restoration report.</p>
-   </article>
+  <div class="points" role="group" aria-label="Illustrative survey stops">
+   <button style="--x:13.87%;--y:70.4%" aria-pressed="true">A</button><button style="--x:31.13%;--y:48.6%" aria-pressed="false">B</button><button style="--x:47.58%;--y:67.8%" aria-pressed="false">C</button><button style="--x:66.45%;--y:87%" aria-pressed="false">D</button><button style="--x:82.42%;--y:60.4%" aria-pressed="false">Soil</button>
   </div>
+  <span>Proposed route</span>
  </div>
 </section>
-
-<section class="market-page" id="economics" aria-labelledby="economicsTitle">
- <div class="market-heading">
-  <h2 id="economicsTitle">Economic Viability</h2>
+<section class="team" id="team">
+ <div class="chapter-title"><h2 data-in>Behind Tide Trace</h2>
+  <p data-in>We’re a student team working to make shoreline change easier to track. We start with field observations, document each build and report what our tests actually show.</p>
  </div>
- <div class="economics-grid">
-  <div class="pilot-metrics">
-   <h3>Pilot targets</h3>
-   <p>We’ll compare surveys of the same route with and without Tide Trace.</p>
-   <dl>
-    <div><dt>Sense</dt><dd><b>30%</b> fewer fieldwork hours</dd></div>
-    <div><dt>Assess</dt><dd><b>50%</b> less analysis time with AI</dd></div>
-    <div><dt>Adapt</dt><dd><b>50%</b> fewer crew visits to sensitive areas</dd></div>
-   </dl>
-  </div>
-  <div class="buyer">
-   <h3>¥11,439 <span>for the first year</span></h3>
-   <p>One robot and 12 months of Habitat Agent.</p>
-   <figure class="waterfall" aria-label="Estimated first-year cost in yuan">
-    <div style="--value:87.4115%"><span>¥9,999</span><span>Robot</span></div>
-    <div style="--value:12.5885%"><span>+ ¥1,440</span><span>Subscription</span></div>
-    <div style="--value:100%"><span>¥11,439</span><span>Year 1 total</span></div>
-   </figure>
-   <p class="break-even">Teams would need to save <strong>¥953.25 per month</strong> to cover both costs in a year.</p>
-  </div>
- </div>
-</section>
-
-<dialog id="photoZoom" aria-labelledby="photoTitle">
- <button class="round" type="button" aria-label="Close photograph"><svg><use href="#cross"/></svg></button>
- <img alt="">
- <p id="photoTitle"></p>
-</dialog>
-<section class="leadership" id="team" aria-labelledby="executives">
- <div class="lead-head">
-  <h2 data-in id="executives">Our student team</h2>
- </div>
- <div class="leaders">
-  <article data-in>
-   <div class="portrait"><img src="assets/leadership.webp" alt="Bowen Yang" loading="lazy" width="1672" height="941"></div>
-   <h3>Bowen Yang</h3>
-   <p class="job"><strong>CTO</strong> Chief Technology Officer</p>
-   <p>Bowen integrates the robot’s hardware, control software and computer vision.</p>
-  </article>
-  <article data-in>
-   <div class="portrait lucas"><img src="assets/lucas-chen.jpg" alt="Lucas Chen" loading="lazy" width="1143" height="1376"></div>
-   <h3>Lucas Chen <span class="lead-role">Team Leader</span></h3>
-   <p class="job"><strong>CEO</strong> Chief Executive Officer</p>
-   <p>Lucas sets priorities and coordinates the team from design to field tests.</p>
-  </article>
-  <article data-in>
-   <div class="portrait"><img src="assets/leadership.webp" alt="Alice Yao" loading="lazy" width="1672" height="941"></div>
-   <h3>Alice Yao</h3>
-   <p class="job"><strong>CFO</strong> Chief Financial Officer</p>
-   <p>Alice manages the budget, tracks costs and evaluates the business model.</p>
-  </article>
- </div>
-</section>
-<section class="team" id="workshop" aria-labelledby="behindTitle">
- <div class="chapter-title"><h2 id="behindTitle" data-in>Behind Tide Trace</h2></div>
- <div class="workshop-media" data-in>
- <div class="gallery">
+ <div class="gallery" data-in>
   <div class="strip" tabindex="0" aria-label="Team workshop photographs">
-   <figure><img src="assets/review.webp" alt="A student walks teammates through the CAD layout." loading="lazy" width="1100" height="825"></figure>
-   <figure><img src="assets/design.webp" alt="Two teammates with the design open beside the hull." loading="lazy" width="1100" height="825"></figure>
-   <figure><img src="assets/hull.webp" alt="A teammate working on the blue hull." loading="lazy" width="1080" height="810"></figure>
-   <figure><img src="assets/assembly.webp" alt="Students connecting the deck components at a workbench." loading="lazy" width="1050" height="788"></figure>
-   <figure><img src="assets/bench.webp" alt="A student fitting a small part at the workbench." loading="lazy" width="1000" height="750"></figure>
+   <figure><img src="assets/review.webp" alt="A student walks teammates through the CAD layout." loading="lazy" width="1100" height="825"><figcaption>Reviewing the assembly</figcaption></figure>
+   <figure><img src="assets/design.webp" alt="Two teammates with the design open beside the hull." loading="lazy" width="1100" height="825"><figcaption>Checking the fit</figcaption></figure>
+   <figure><img src="assets/hull.webp" alt="A teammate working on the blue hull." loading="lazy" width="1080" height="810"><figcaption>Shaping the hull</figcaption></figure>
+   <figure><img src="assets/assembly.webp" alt="Students connecting the deck components at a workbench." loading="lazy" width="1050" height="788"><figcaption>Connecting the electronics</figcaption></figure>
+   <figure><img src="assets/bench.webp" alt="A student fitting a small part at the workbench." loading="lazy" width="1000" height="750"><figcaption>Fitting the hardware</figcaption></figure>
   </div>
-  <div class="gallery-toolbar">
-   <div class="gallery-picks" role="group" aria-label="Choose a workshop photograph"></div>
-   <div class="gallery-controls">
-    <button class="round" aria-label="Previous team photograph"><svg class="left"><use href="#ar"/></svg></button>
-    <span class="gallery-count" aria-live="polite">1 / 5</span>
-    <button class="round" aria-label="Next team photograph"><svg><use href="#ar"/></svg></button>
-   </div>
-  </div>
- </div>
- <a class="team-film" href="https://www.bilibili.com/video/BV1j1UkzpEYb/?p=1" target="_blank" rel="noopener noreferrer" aria-label="Watch the Tide Trace film on Bilibili (opens in a new tab)">
-  <img src="assets/film-poster.webp" width="1920" height="1080" loading="lazy" alt="">
-  <span class="film-cta"><span class="film-play"><svg aria-hidden="true"><use href="#play"/></svg></span>Watch the film<svg aria-hidden="true"><use href="#diag"/></svg></span>
- </a>
+  <div class="gallery-controls"><button class="round" aria-label="Previous team photograph"><svg class="left"><use href="#ar"/></svg></button><button class="round" aria-label="Next team photograph"><svg><use href="#ar"/></svg></button></div>
  </div>
 </section>
 <section id="pilot" class="closing">
+ <h2 data-in>Pilot with us.</h2>
  <div class="invitation">
-  <div class="pilot-copy">
-   <h2 data-in>Pilot <em>with us.</em></h2>
-   <p data-in>Choose one local frog species and a familiar route. We’ll use the same field records to compare Habitat Agent’s proposed return visits with your team’s independent recommendations.</p>
-   <a class="pill" data-in href="mailto:clx090929@163.com?subject=Tide%20Trace%20pilot%20inquiry&amp;body=Our%20team%3A%20%0ATarget%20species%3A%20%0ASurvey%20setting%20(no%20precise%20locations)%3A%20%0AWhat%20we%20want%20to%20test%3A%20">clx090929@163.com <svg><use href="#diag"/></svg></a>
-  </div>
-  <div class="soundings" aria-hidden="true" data-in>
-   <canvas width="1000" height="720"></canvas>
-   <svg viewBox="0 0 1000 720">
-    <defs><path id="transect" pathLength="1" d="M1010 182C890 219 867 220 827 274S792 352 714 369S565 400 474 449S294 471 275 535Q267 565 309 594"/></defs>
-    <use href="#transect" class="course-base"/>
-    <use href="#transect" class="course"/>
-    <g class="buoys">
-     <g transform="translate(827 274)"><ellipse rx="14" ry="7"/><circle r="5"/></g>
-     <g transform="translate(714 369)"><ellipse rx="14" ry="7"/><circle r="5"/></g>
-     <g transform="translate(474 449)"><ellipse rx="14" ry="7"/><circle r="5"/></g>
-     <g transform="translate(275 535)"><ellipse rx="14" ry="7"/><circle r="5"/></g>
-     <g transform="translate(309 594)"><ellipse rx="24" ry="12"/><ellipse rx="14" ry="7"/><circle r="5"/></g>
-    </g>
-   </svg>
-   <img src="assets/whole.webp" width="1642" height="1298" loading="lazy" alt="">
-  </div>
+  <p data-in>We’re looking for a wetland research team to survey one route twice, once with its usual method and once with Tide Trace. Together we’ll compare crew hours, sample handoffs and missing records.</p>
+  <a class="pill" data-in href="mailto:clx090929@163.com?subject=Tide%20Trace%20pilot%20inquiry&amp;body=Our%20team%3A%20%0AShoreline%20route%3A%20%0ASampling%20requirements%3A%20">clx090929@163.com <svg><use href="#diag"/></svg></a>
  </div>
- <footer><a href="#top" aria-label="Tide Trace home"><img src="assets/aqua.svg" alt="Tide Trace" width="150" height="33" loading="lazy"></a><span>© 2026 Tide Trace</span><div class="source"><a href="https://commons.wikimedia.org/wiki/File:Dark-spotted_Frog_%28Pelophylax_nigromaculatus%29.jpg" target="_blank" rel="noopener noreferrer">Frog photo by DrewHeath</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (WebP)</div></footer>
+ <footer><a href="#top"><img src="assets/aqua.svg" alt="Tide Trace" width="150" height="33" loading="lazy"></a><span>© 2026 Tide Trace</span><a href="#top">Back to top <svg class="above"><use href="#ar"/></svg></a></footer>
 </section>
 </main>
 <dialog id="cinema" aria-label="Prototype video"><button class="close round" aria-label="Close video"><svg><use href="#cross"/></svg></button><video controls playsinline muted preload="none"></video><p></p></dialog>
-<div class="passage" aria-hidden="true" hidden>
- <div class="tide-cut">
-  <svg class="swell" viewBox="0 0 1440 210" preserveAspectRatio="none">
-   <defs><g id="tide-wave">
-    <path fill="#06192d" stroke="none" d="M0 166C251 20 468 195 786 93S1208 -4 1440 73V212H0Z"/>
-    <path stroke="#98e8df" stroke-width="3" d="M0 166C251 20 468 195 786 93S1208 -4 1440 73"/>
-   </g></defs>
-   <use href="#tide-wave"/>
-  </svg>
-  <div class="tide-fill"></div>
-  <svg class="swell" viewBox="0 0 1440 210" preserveAspectRatio="none"><use href="#tide-wave"/></svg>
- </div>
-</div>
 </body></html>
