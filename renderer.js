@@ -9,6 +9,8 @@ layout(location=1) in vec3 normal;
 layout(location=2) in float material;
 uniform mat3 camera;
 uniform vec3 offset;
+uniform vec4 joint;
+uniform float extraSize,spin;
 uniform bool mirror;
 uniform vec2 ortho;
 out vec3 n;
@@ -16,11 +18,28 @@ out vec3 local;
 flat out int mat;
 void main(){
   local=position/128.;
-  vec3 pos=local+offset;
+  vec3 pos=local,dir=normal;
+  if(joint.z!=0.){
+    float c=cos(joint.z),s=sin(joint.z);
+    mat2 turn=mat2(c,s,-s,c);
+    pos.xy=turn*(pos.xy-joint.xy)+joint.xy;
+    dir.xy=turn*dir.xy;
+  }
+  if(joint.w>0.&&local.x<0.){
+    // The plunger stem spans the end plate and the stationary barrel.
+    pos.xz-=joint.w*vec2(1.,.00566);
+  }
+  if(extraSize>0.){
+    float c=cos(spin),s=sin(spin);
+    mat2 turn=mat2(c,s,-s,c);
+    pos.yz=turn*pos.yz*extraSize;
+    dir.yz=turn*dir.yz;
+  }
+  pos+=offset;
   if(mirror)pos.y=-142.-pos.y;
   vec3 q=camera*pos;
   gl_Position=vec4(q.xy*ortho,-q.z/1100.,1.);
-  n=normalize(camera*normal);
+  n=normalize(camera*dir);
   mat=int(material);
 }`;
 const frag = `#version 300 es
@@ -34,6 +53,7 @@ uniform float lightUp;
 uniform float opacity;
 uniform bool water;
 uniform float id;
+uniform vec4 joint;
 layout(location=0) out vec4 result;
 layout(location=1) out vec4 normals;
 float stepBand(float v,float radius){return 1.-smoothstep(radius-.24,radius+.24,abs(v));}
@@ -101,7 +121,16 @@ void main(){
   else if(mat==11){base=vec3(.9,.675,.29);metal=.75;}
   else if(mat==12){base=coal;metal=.4;}
   else if(mat==13){base=vec3(.16,.65,.67);metal=.28;}
-  else if(mat==14){base=white;metal=.2;}
+  else if(mat==14){
+    base=white;metal=.2;
+    if(local.x>13.5){
+      float fill=smoothstep(73.5-joint.w*2.75,74.-joint.w*2.75,local.x);
+      base=mix(base,vec3(.09,.76,.84),fill);
+      if(mod(local.x-13.5,5.)<.46 && nor.y>.08 && nor.y<.78)base=mix(base,ink,.6*lightUp);
+    }
+  }
+  else if(mat==15){base=vec3(.11,.74,.74);metal=.65;gloss=.67;}
+  else if(mat==16){base=silver;metal=.78;gloss=.67;}
   if(mat==1||mat==3)base*=.64+.36*smoothstep(0.,21.,(mat==1?516.:590.)-p.y);
   float up=dot(nor,vec3(0,1,0));
   vec3 key=normalize(vec3(-.68,.88,.58));
@@ -213,7 +242,7 @@ vec4 surface(vec2 uv){
 }
 void main(){
  vec2 center=gl_FragCoord.xy/resolution;
- if(fast){col=surface(center);return;}
+ if(fast){col=surface(center);col.rgb*=col.a;return;}
  // Resolve four true subpixel samples in premultiplied colour.
  vec4 sum=vec4(0.);
  for(int i=0;i<4;i++){
@@ -221,10 +250,10 @@ void main(){
    vec4 c=surface(center+offset/resolution);
    sum+=vec4(c.rgb*c.a,c.a);
  }
- col=vec4(sum.rgb/max(sum.a,.00001),sum.a*.25);
+ col=sum*.25;
 }`;
 async function load(canvas){
- const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  if(!gl||!window.DecompressionStream)throw Error('WebGL2 or gzip unavailable');
  const items=window.tideModel[1],moving=window.tideMotion?.[1];
  async function buffers([n,groups,str]){
@@ -261,6 +290,7 @@ async function load(canvas){
    }};
  }
  const model=program(vertex,frag),post=program(screen,shade);
+ const overlays=window.tideMechanisms.overlays(gl,program);
  const [full,lod]=await Promise.all([detail,compact]);
  window.tideMotion=null;window.tideModel=null;
  const fbo=gl.createFramebuffer();
@@ -293,7 +323,7 @@ async function load(canvas){
    gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer incomplete');
  }
- function draw({yaw,pitch,center,span,states,water=false,fast=false}){
+ function draw({yaw,pitch,center,span,states,water=false,fast=false,action}){
    const w=canvas.clientWidth,h=canvas.clientHeight;
    if(!w||!h)return;
    // Size for the actual screen, including browser pinch zoom. Use tiled
@@ -328,10 +358,23 @@ async function load(canvas){
       const [id,group,start,len]=items[i],{move,alpha,glow}=states[i];
       if((alpha<.485)!==!!pass||alpha<.006)continue;
       if(water&&[8,598,599,620,641,708,691,738].includes(id))continue;
+      const joint=action?.joints[id];
+      if(joint){
+        model.set('4f','joint',...joint);
+        if(fast)gl.bindVertexArray(full);
+      }
       model.set('1f','id',i+1);model.set('1f','lightUp',glow);model.set('1f','opacity',alpha);
       model.set('3f','offset',move[0]-center[0],move[1]-center[1],move[2]-center[2]);
-      if(fast&&moving)gl.drawElements(gl.TRIANGLES,moving[i][1],gl.UNSIGNED_INT,moving[i][0]*4);
+      if(fast&&moving&&!joint)gl.drawElements(gl.TRIANGLES,moving[i][1],gl.UNSIGNED_INT,moving[i][0]*4);
       else gl.drawElements(gl.TRIANGLES,len,gl.UNSIGNED_INT,start*4);
+      if(joint){
+        model.set('4f','joint',0,0,0,0);
+        if(fast)gl.bindVertexArray(lod);
+      }
+    }
+    if(!pass&&action?.extras.length){
+      overlays.draw(model,action.extras,center);
+      gl.bindVertexArray(fast?lod:full);
     }
    }
    if(water){
@@ -352,6 +395,7 @@ async function load(canvas){
    post.set('2f','resolution',W,H);post.set('2f','tileOrigin',x-gx,y-gy);post.set('2f','tileSize',bw,bh);
    gl.viewport(x,y,Math.min(tw,W-x),Math.min(th,H-y));
    gl.drawArrays(gl.TRIANGLES,0,3);
+   if(action)overlays.wake(action.extras,center,mat,span,height,W,H,x,y,tw,th,gx,gy,bw,bh);
    }
  }
  return {draw,items};

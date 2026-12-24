@@ -17,37 +17,56 @@ const reveal=new IntersectionObserver(entries=>entries.forEach(item=>{
  if(item.isIntersecting){item.target.classList.add('entered');reveal.unobserve(item.target)}
 }),{threshold:.09});
 $$('[data-in]').forEach(e=>reveal.observe(e));
+const returnView=new IntersectionObserver(entries=>{
+ for(const event of entries){
+  if(event.isIntersecting)event.target.classList.add('seen');
+  else event.target.classList.remove('seen');
+ }
+},{threshold:.18});
+for(const node of $$('.pinned'))returnView.observe(node);
+
 
 // Each view selects actual assembly items by STEP group or mesh index.
 // The offsets show how items fit. They are not calibrated motion paths.
 const chapters=[
- ['Inside Tide Trace','Scroll to separate the assembly, or drag the slider to see how the parts fit. Drag the robot to turn it.','455 × 318 × 161 mm','Revised model dimensions',2.37,.49,0,'all'],
- ['Exploded view','The deck lifts away from the hull. Between them sit the sampling gear and the servos that turn the feet. Select a part along the edge to look closer.','52 assembly items','SolidWorks assembly',2.64,.39,1,'all'],
- ['Camera & guides','The bow camera looks between two guides. Their wide opening funnels small floating litter toward the middle. The survey log should distinguish a sighting from a confirmed pickup.','2 angled guides','Bow assembly',2.15,.32,.76,'bow'],
- ['Twin thrusters','A motor sits on each side of the stern. Varying their relative thrust turns the robot without a rudder.','2 drive units','Differential steering',4.04,-.31,.82,'drive'],
- ['Curved feet','Three feet on each side rotate on servo shafts. As the water gets shallow, the curved tips are designed to find purchase on a gentle bank.','6 curved feet','Three per side',3.48,.15,.65,'feet'],
- ['Water sampler','A servo turns the pinion. Its teeth pull a straight rack and retract the syringe plunger. The drawing shows one mechanism. Four independent samples are the survey goal.','Rack and pinion','Rotary to linear motion',5.96,.48,.91,'water'],
- ['Soil scoop','Once the robot is stationary on the bank, a separate servo swings the scoop into the surface soil. The next test is how much material stays inside as it rises.','1 scoop','Separate soil sample',6.93,-.34,.86,'soil'],
- ['Onboard control','The Raspberry Pi sits inside the electronics bay, under the lid. The control plan links the camera, drive commands and sampling events to a common timeline.','Raspberry Pi 5','Onboard computer',8.48,.68,.74,'brain'],
- ['Back together','The next field test brings the systems together. Can the robot leave the water, stop on a slope and return a soil sample with the correct location?','Water to shore','Planned field trial',8.94,.55,0,'all']
+ ['Water to shore','Twin thrusters and six curved feet are designed to take one robot from water to shore. The goal is to link each water or soil sample to a photo, GPS location and time.',2.37,.49,0,'all'],
+ ['Exploded view','The hull carries a forward camera and separate samplers for water and soil. Each sample would share a time and GPS location with the corresponding readings.',2.64,.39,1,'all'],
+ ['Camera & guides','The camera helps spot floating litter. Two mesh guides channel debris toward the bow. The robot should stop if an animal is nearby.',2.15,.32,.76,'bow'],
+ ['Twin thrusters','Two rear thrusters propel the robot. Changing the thrust on either side steers it through shallow water.',3.97,-.26,.82,'drive'],
+ ['Curved feet','Six curved feet rotate to grip gentle slopes as the robot reaches the bank.',3.39,.398,.65,'feet'],
+ ['Water sampler','A gear pulls back a syringe plunger. We plan to keep four water samples separate and record pH, turbidity and conductivity at each stop.',5.94,-.25,.91,'water'],
+ ['Soil scoop','A motor lowers the scoop into the bank and lifts a separate sample of topsoil.',6.88,-.28,.86,'soil'],
+ ['Onboard control','A Raspberry Pi 5 sits beneath the lid. We plan to pair each photo and sample with a GPS location and time so researchers can compare visits.',8.48,.68,.74,'brain'],
+ ['Field testing','The next test is a full trip from water to shore with the samples intact.',8.94,.55,0,'all']
 ];
 const posters=['whole','exploded','bow','drive','feet','water','soil','brain','whole'];
 const range=$('#explode'),prev=$('#back'),next=$('#next'),rail=$('.rail');
 const controls=chapters.map(([title],i)=>{
- const el=document.createElement('button');el.setAttribute('aria-label',title);
+ const el=document.createElement('button');el.style.setProperty('--stop',i);el.setAttribute('aria-label',title);
  const span=document.createElement('span');span.textContent=title;el.append(span);
  el.onclick=()=>go(i);rail.append(el);return el;
 });
-let current=-1,progress=0,manual=null,viewer,host,raf,active=false,dirty=true,idle=0,fast=false;
+let current=-1,manual=null,viewer,host,raf,active=false,dirty=true,idle=0,fast=false;
 let heroPose=[0,0,1],partPose=[0,0,1],drag=null;
 const canvas=document.createElement('canvas');
 canvas.tabIndex=0;canvas.setAttribute('aria-label','3D robot. Drag or use arrow keys to rotate. Home resets the view.');
 
 // One clock drives all camera moves, including jumps between nonadjacent items.
 // It goes idle after the last full-detail frame.
-const tour=$('#tour'),field=$('.field-pair');
+const tour=$('#tour'),field=$('.habitat');
+const motion=$('#motion');
+let running=!quiet.matches,mechanisms;
+function toggleMotion(enabled){
+ running=enabled;
+ $('use',motion).setAttribute('href',enabled?'#pause':'#play');
+ motion.title=$('span',motion).textContent=enabled?'Pause motion':'Run motion';
+ motion.setAttribute('aria-label',motion.title);
+}
+toggleMotion(running);
+motion.onclick=()=>{stopTour();toggleMotion(!running);paintSoon(running)};
+quiet.addEventListener('change',()=>{toggleMotion(!quiet.matches);paintSoon()});
 let playing=false,tourTimer=0,stopY=0,tourStart=0;
-let previousFrame=null,flight=null,coast=null,lastTick=0,goal=0,settleTimer=0,heroScroll=0;
+let previousFrame=null,flight=null,coast=null,lastTick=0,heroScroll=0;
 const curve=t=>t*t*t*(10+t*(6*t-15));
 const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 function stopTour(){
@@ -75,12 +94,8 @@ function go(i,auto=false){
  if(!auto)stopTour();
  const last=host===stage?previousFrame:null;
  i=clamp(i,0,8);
- const h=tech.offsetHeight-$('.pinned').offsetHeight;
- window.scrollTo({top:tech.offsetTop+h*i/8,behavior:'instant'});
- if(auto)stopY=scrollY;
- manual=null;partPose=[0,0,1];dirty=true;sync();
- clearTimeout(settleTimer);displayStep=goal=i;
- updateRange(i);setTitle(i);
+ manual=null;partPose=[0,0,1];dirty=true;
+ setTitle(i);
  if(viewer){
   const ratio=$('.viewport',stage).clientWidth/$('.viewport',stage).clientHeight;
   const from=last||assemblyFrame(0,[0,0,1],null,ratio);
@@ -97,12 +112,12 @@ tour.onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTour();coast=null}});
 prev.onclick=()=>go(current-1);next.onclick=()=>go(current+1);
-$$('[data-jump]').forEach(btn=>btn.onclick=()=>go(+btn.dataset.jump));
+$$('[data-jump]').forEach(btn=>btn.onclick=()=>travelTo(tech,+btn.dataset.jump));
 function setTitle(index){
  if(index===current)return;
  const changed=current>=0;current=index;
  const c=chapters[index];
- ['#partTitle','#partBody','#detail','#detailNote'].forEach((s,i)=>$(s).textContent=c[i]);
+ ['#partTitle','#partBody'].forEach((s,i)=>$(s).textContent=c[i]);
  $('#count').textContent=(current+1)+' / '+chapters.length;
  prev.disabled=index===0;next.disabled=index===8;
  controls.forEach((a,i)=>i===index?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
@@ -118,20 +133,181 @@ function setTitle(index){
  }
 }
 const navLinks=$$('#nav a'),anchors=navLinks.map(a=>$(a.hash));
-let cache,shown,displayStep=0;
-function updateRange(value){
- const lo=Math.floor(value),t=ease((value-lo-.14)/.72);
- if(!viewer&&manual===null)range.value=Math.round(100*mix(chapters[lo][6],chapters[Math.min(8,lo+1)][6],t));
+let cache,shown;
+// The same cross-section of a water surface appears on the instrument stage
+// and in the short transition between distant anchors. Rasterize it once.
+const passage=$('.passage'),curtain=$('.tide-cut'),traces=$('.depth canvas');
+function profile(){
+ const {width:w,height:h}=traces,ctx=traces.getContext('2d');
+ const step=w/250;
+ for(let row=0;row<78;row++){
+  const t=row/77,ratio=1.4*t-.3;
+  ctx.beginPath();
+  for(let i=0;i<=250;i++){
+   const x=i/250;
+   const y=.38+.42*t+.148*Math.sin(x*7+ratio*3)+.062*Math.cos(x*13.7+ratio*5.3)+.023*Math.sin(x*17+1.4*ratio);
+   ctx.lineTo(i*step,h*y);
+  }
+  const weight=Math.sin(t*Math.PI)**1.4;
+  ctx.strokeStyle='rgba('+Math.floor(40+94*weight)+','+Math.floor(159+76*weight)+',220,'+weight*(row%5?.53:.89)+')';
+  ctx.lineWidth=row%5?.96:1.45;
+  ctx.stroke();
+ }
+ const echo=document.createElement('canvas');
+ echo.width=w;echo.height=h;
+ echo.getContext('2d').drawImage(traces,0,0);
+ $('.tide-fill').append(echo);
 }
+let painted=false;
+function needProfile(){if(!painted){profile();painted=true}}
+const prepareStage=new IntersectionObserver(events=>{
+ if(events.some(e=>e.isIntersecting)){needProfile();prepareStage.disconnect()}
+},{rootMargin:'400px'});
+prepareStage.observe(tech);
+
+// Keep the selected item in view while moving between designs of the mast.
+const cursor=document.createElement('span');
+cursor.className='nav-current';cursor.setAttribute('aria-hidden','true');
+$('#nav').append(cursor);
+let navIndex=-2;
+function trackChapter(index,reset=false){
+ if(index===navIndex&&!reset)return;
+ const before=navIndex;
+ navIndex=index;
+ if(before>=0)navLinks[before].removeAttribute('aria-current');
+ const target=navLinks[index];
+ cursor.hidden=!target;
+ if(!target)return;
+ target.setAttribute('aria-current','location');
+ cursor.style.transform='translateX('+target.offsetLeft+'px) scaleX('+target.offsetWidth+')';
+}
+
+// Short scrolls stay continuous. Distant links share a water transition.
+let navigation=null;
+function cancelTravel(){
+ if(!navigation)return;
+ cancelAnimationFrame(navigation.raf);
+ navigation.effect?.cancel();
+ passage.hidden=true;
+ navigation=null;
+}
+function setDestination(id){
+ if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
+}
+function travelTo(target,component=null){
+ cancelTravel();
+ stopTour();
+ const start=scrollY,limit=document.documentElement.scrollHeight-innerHeight;
+ const end=clamp(target.offsetTop,0,limit),delta=end-start;
+ const done=()=>{
+  setDestination(target.id);
+  window.scrollTo({top:end,behavior:'instant'});
+  sync();
+  if(component!==null)go(component);
+  const focusTo=component!==null?controls[component]:target;
+  if(component===null&&!target.hasAttribute('tabindex'))target.tabIndex=-1;
+  focusTo.focus({preventScroll:true});
+ };
+ if(quiet.matches||!curtain.animate||Math.abs(delta)<4&&component===null){done();return}
+ const trip=navigation={};
+ if(Math.abs(delta)<innerHeight*1.36&&component===null){
+  const time=performance.now(),duration=clamp(Math.abs(delta)*.8,380,790);
+  function frame(now){
+   const u=clamp((now-time)/duration);
+   if(u===1){navigation=null;done();return}
+   const f=1-(1-u)**3*(1+2.8*u);
+   window.scrollTo({top:start+f*delta,behavior:'instant'});
+   trip.raf=requestAnimationFrame(frame);
+  }
+  trip.raf=requestAnimationFrame(frame);
+  return;
+ }
+ needProfile();
+ passage.hidden=false;
+ const from=delta>0?104:-140,to=delta>0?-140:104;
+ const position=n=>({transform:'translate3d(0,'+n+'%,0)'});
+ // The two parts share the fully covered frame even when loading WebGL takes a beat.
+ trip.effect=curtain.animate([position(from),position(-18)],{duration:350,easing:'cubic-bezier(.48,0,.25,1)',fill:'both'});
+ trip.effect.onfinish=()=>{
+  if(navigation!==trip)return;
+  trip.effect.cancel();
+  try{done()}catch(error){cancelTravel();throw error}
+  trip.effect=curtain.animate([position(-18),position(to)],{duration:460,easing:'cubic-bezier(.52,0,.16,1)',fill:'both'});
+  trip.effect.onfinish=()=>{if(navigation===trip)cancelTravel()};
+ };
+}
+document.addEventListener('click',e=>{
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
+ const a=e.target.closest('a[href^="#"]');
+ if(!a||a.hasAttribute('download')||a.target)return;
+ const target=document.getElementById(a.hash.slice(1));
+ if(!target||target.tagName!=='SECTION')return;
+ e.preventDefault();
+ travelTo(target);
+});
+for(const event of ['wheel','touchstart','pointerdown','popstate','pagehide']){
+ window.addEventListener(event,cancelTravel,{passive:true});
+}
+document.addEventListener('keydown',e=>{
+ if(['Escape','ArrowDown','ArrowUp','PageUp','PageDown','Home','End',' '].includes(e.key))cancelTravel();
+});
+quiet.addEventListener('change',cancelTravel);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTravel()});
+window.addEventListener('resize',cancelTravel);
+
+// Move at the margins of each screen, leaving content steady for reading.
+// No frame loop runs between scroll events.
+const lead=$('.hero .intro'),mission=$('#mission'),bottom=$('.depth');
+const arrivalSections=[$('#agent'),$('#fieldwork'),$('#prototype'),$('#team'),$('#workshop'),$('#pilot')];
+const arrivalNodes=arrivalSections.map(s=>$('.survey,.comparison,.expedition,.leaders,.workshop-media,.soundings',s));
+let arriving=[];
+function setArrivals(){
+ arriving=arrivalSections.map(s=>s.offsetTop);
+ trackChapter(navIndex,true);
+}
+function parallax(top,h,lab){
+ if(quiet.matches||innerWidth<881)return;
+ if(top<=cache.heroH+32){
+  const t=ease(top/cache.heroH);
+  lead.style.translate='0 '+(t*7.6).toFixed(2)+'vh';
+  lead.style.opacity=String(1-ease((t-.17)/.66));
+ }
+ if(top+h>=cache.heroH-32&&top<cache.missionEnd+32){
+  const t=clamp((top+h-cache.heroH)/(cache.missionEnd-cache.heroH+h));
+  field.style.setProperty('--drift',((.5-t)*8)+'%');
+  field.style.opacity=String(1-ease((top-cache.heroH)/(cache.missionEnd-cache.heroH))*.72);
+ }
+ if(lab){
+  const t=clamp((top+h-cache.top)/(h+tech.offsetHeight));
+  bottom.style.transform='translate3d('+(-8*t)+'%,0,0) scaleY('+(1-.22*Math.sin(Math.PI*t))+')';
+ }
+ for(let i=0;i<arriving.length;i++){
+  const dist=arriving[i]-top;
+  const amount=ease((dist/h-.05)/.92);
+  const node=arrivalNodes[i];
+  if(node._depth===amount)continue;
+  node._depth=amount;
+  node.style.setProperty('--approach',amount.toFixed(4));
+ }
+}
+function clearParallax(){
+ lead.style.removeProperty('translate');lead.style.removeProperty('opacity');
+ field.style.removeProperty('opacity');field.style.removeProperty('--drift');bottom.style.removeProperty('transform');
+ sync();
+}
+quiet.addEventListener('change',clearParallax);
+matchMedia('(min-width:881px)').addEventListener('change',clearParallax);
+
 function measure(){
- const pinned=$('.pinned');
- cache={top:tech.offsetTop,travel:tech.offsetHeight-pinned.offsetHeight,heroH:$('#top').offsetHeight,
-        nav:anchors.map(el=>el.offsetTop),end:$('#pilot').offsetTop};
- dirty=true;sync();
+ cache={top:tech.offsetTop,heroH:$('#top').offsetHeight,
+        missionEnd:$('#agent').offsetTop,prototype:$('#prototype').offsetTop,
+        business:$('#business-model').offsetTop,economics:$('#economics').offsetTop,
+        routes:$('#fieldwork').offsetTop,nav:anchors.map(el=>el.offsetTop),end:$('#pilot').offsetTop,workshop:$('#workshop').offsetTop};
+ setArrivals();dirty=true;sync();
 }
 function paintSoon(moving=false){
  if(!viewer||!shown||document.hidden)return;
- if(moving&&!quiet.matches){
+ if(moving&&(!quiet.matches||running)){
   fast=true;clearTimeout(idle);
   idle=setTimeout(()=>{fast=false;paintSoon()},135);
  }
@@ -141,37 +317,28 @@ function paintSoon(moving=false){
 }
 function sync(){
  const top=window.scrollY,h=window.innerHeight;
- const lab=top+h>cache.top&&top<cache.top+cache.travel+h;
+ const lab=top+h>cache.top&&top<cache.prototype;
  const prior=shown;shown=top<cache.heroH?hero:lab?stage:null;
  active=lab;
- const night=top+29>=cache.nav[0]&&top+29<cache.nav[2]||top+29>=cache.end;
+ const headerY=top+29;
+ const night=(headerY>=cache.nav[0]&&headerY<cache.routes)
+   ||(headerY>=cache.top&&headerY<cache.prototype)
+   ||(headerY>=cache.business&&headerY<cache.economics)||headerY>=cache.workshop;
  mast.classList.toggle('solid',top>38);
  mast.classList.toggle('night',night);
- navLinks.forEach((a,i)=>{const on=top+96>=cache.nav[i]&&top+96<(cache.nav[i+1]||cache.end);
-   on?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current')});
+ const switched=mast.classList.contains('inside')!==(top+96>=cache.heroH);
+ mast.classList.toggle('inside',top+96>=cache.heroH);
+ trackChapter(top+96>=cache.end?-1:cache.nav.findLastIndex(t=>t<=top+96),switched);
  if(playing&&Math.abs(top-stopY)>2)stopTour();
- if(!quiet.matches&&top+h>cache.heroH&&top<cache.top){
-   const distance=(top+h-cache.heroH)/(cache.top-cache.heroH+h);
-   field.style.setProperty('--drift',((.5-distance)*8)+'%');
- }
+ parallax(top,h,lab);
  if(prior!==shown){flight=null;coast=null;previousFrame=null;lastTick=0}
- const p=clamp((top-cache.top)/cache.travel)*8;
- const change=Math.abs(p-progress)>.0001;
- if(change){
-   clearTimeout(settleTimer);manual=null;partPose=[0,0,1];flight=null;coast=null;
-   progress=p;goal=quiet.matches?Math.round(p):p;
-   if(!viewer||prior!==shown||quiet.matches||!lab)displayStep=goal;
-   if(!quiet.matches&&lab)settleTimer=setTimeout(()=>{
-     if(manual===null&&!drag&&!flight){goal=Math.round(progress);paintSoon(true)}
-   },155);
- }
- if(!viewer||!lab||quiet.matches){setTitle(Math.round(progress));updateRange(displayStep)}
- if(prior!==shown||dirty||change&&lab||shown===hero&&!quiet.matches)paintSoon(change&&lab||shown===hero&&top>0);
+ if(current===-1)setTitle(0);
+ if(prior!==shown||dirty||shown===hero&&!quiet.matches)paintSoon(shown===hero&&top>0);
  dirty=false;
 }
 function assemblyFrame(index,pose,manual,ratio){
- const c=chapters[index],yaw=c[4]+pose[0],pitch=clamp(c[5]+pose[1],-1.52,1.52);
- const amount=manual??c[6],group=manual===null?c[7]:'all';
+ const c=chapters[index],yaw=c[2]+pose[0],pitch=clamp(c[3]+pose[1],-1.52,1.52);
+ const amount=manual??c[4],group=manual===null?c[5]:'all';
  const states=viewer.items.map(([id,key],i)=>{
   const value=amount;
   const move=viewer.items[i][4].map(m=>m*value);
@@ -183,7 +350,8 @@ function assemblyFrame(index,pose,manual,ratio){
  for(let i=0;i<states.length;i++){
    let [id,key,,,,pos,dim]=viewer.items[i];
    if(states[i].alpha<1)continue;
-   // Favour the mechanism over the distant brackets when fitting.
+   // Frame the entire sweep and keep the bearings seated in working views.
+   if(key===group)[pos,dim]=window.tideMechanisms.fit(id,key,states[i].move,pos,dim);
    const moved=pos.map((p,n)=>p+states[i].move[n]);
    included.push([moved,dim]);
    for(let j=0;j<3;j++){
@@ -198,14 +366,6 @@ function assemblyFrame(index,pose,manual,ratio){
  }
  const span=Math.max(width,height*ratio)*1.095/pose[2];
  return {yaw,pitch,center,span,states};
-}
-function assembled(progress,pose,manual,ratio){
- if(quiet.matches)progress=Math.round(progress);
- const i=Math.floor(progress),t=ease((progress-i-.14)/.72);
- const a=assemblyFrame(i,pose,manual,ratio);
- if(!t||i===8)return a;
- const b=assemblyFrame(i+1,pose,manual,ratio);
- return interpolate(a,b,t,i===0||i===7);
 }
 function interpolate(a,b,t,stagger=false){
  if(t<=0)return a;
@@ -268,18 +428,13 @@ function paint(now=performance.now()){
    if(t<1)moving=true;else revealTime=null;
    frame=oceanView(ratio,(1-t)**3);
  }else{
-   const delta=goal-displayStep;
-   if(Math.abs(delta)>.001&&!quiet.matches){
-     displayStep+=delta*(1-Math.exp(-dt/90));moving=true;
-   }else displayStep=goal;
-   setTitle(Math.round(displayStep));updateRange(displayStep);
    let pose=partPose;
    if(playing&&!quiet.matches){
      const t=clamp((now-tourStart)/5200);
      pose=[partPose[0]+.145*ease(t),partPose[1]+.035*Math.sin(Math.PI*t),partPose[2]];
      moving=true;
    }
-   frame=assembled(displayStep,pose,manual,ratio);
+   frame=assemblyFrame(current,pose,manual,ratio);
  }
  if(flight){
    const t=clamp((now-flight.start)/flight.duration);
@@ -298,14 +453,17 @@ function paint(now=performance.now()){
    }
    range.value=Math.round(100*value/frame.states.length);
  }
- if(moving)paintSoon(true);
- viewer.draw({...frame,fast});previousFrame=frame;
+ const detail=host===stage&&manual===null&&current>=3&&current<=6;
+ if(motion.hidden===detail)motion.hidden=!detail;
+ const action=host===stage?mechanisms(frame.states,detail&&running&&!document.hidden?dt/1000:0):null;
+ if(moving||action?.active)paintSoon(true);
+ viewer.draw({...frame,fast,action});previousFrame=frame;
  host.classList.add('live');
 }
 function reset(){
- stopTour();revealTime=null;clearTimeout(settleTimer);
+ stopTour();revealTime=null;
  if(host===hero)heroPose=[0,0,1];
- else {manual=null;displayStep=goal=current;partPose=[0,0,1];updateRange(current)}
+ else {manual=null;partPose=[0,0,1];}
  fly(640);
 }
 $$('[data-reset]').forEach(b=>b.onclick=reset);
@@ -313,7 +471,7 @@ function zoom(factor){stopTour();partPose[2]=clamp(partPose[2]*factor,.52,3);fly
 $('#zin').onclick=()=>zoom(1.23);$('#zout').onclick=()=>zoom(1/1.23);
 range.oninput=()=>{
  const first=manual===null;
- stopTour();clearTimeout(settleTimer);displayStep=goal=current;
+ stopTour();
  manual=Number(range.value)/100;
  if(first)fly(480);else paintSoon(true);
 };
@@ -352,24 +510,80 @@ canvas.addEventListener('keydown',e=>{
  e.preventDefault();paintSoon();
 });
 function fallback(){
- chapters[0][1]='Browse the CAD views with the arrows. Live rotation requires WebGL 2 in a recent browser.';
  tech.classList.remove('is-live');tech.classList.add('is-rest');viewer=null;host?.classList.remove('live');canvas.remove();document.body.classList.add('fallback');
- current=-1;setTitle(Math.round(progress));$('.drag').hidden=true;$('.view-tools').hidden=true;$('.range').hidden=true;
+ const view=current;current=-1;setTitle(Math.max(view,0));$('.drag').hidden=true;$('.view-tools').hidden=true;$('.range').hidden=true;
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
 async function init(){
  try{viewer=await window.tideRenderer(canvas);
+ mechanisms=window.tideMechanisms.clock(viewer.items);
  if(shown===hero&&!quiet.matches&&scrollY<1)revealTime=performance.now();
  paint();tech.classList.add('is-live');document.body.classList.add('ready')}
  catch(err){console.warn('Using CAD stills',err);fallback()}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){measure();paintSoon()}});
 window.addEventListener('resize',measure);
+new ResizeObserver(measure).observe($('#agent'));
 window.visualViewport?.addEventListener('resize',()=>paintSoon(true),{passive:true});
 window.addEventListener('scroll',sync,{passive:true});
 window.addEventListener('pageshow',measure);
 measure();
 document.addEventListener('DOMContentLoaded',init,{once:true});
+
+// A lightweight relief illustration of tidal channels. Draw the stationary
+// contour field once at display resolution and reveal the route above it.
+const shore=$('.soundings canvas');
+let chartWidth=0;
+function drawShore(){
+ const width=Math.min(2560,Math.round(shore.clientWidth*Math.min(devicePixelRatio,2.5)));
+ if(!width||width===chartWidth)return;
+ chartWidth=width;
+ shore.width=width;shore.height=Math.round(width*.72);
+ const ctx=shore.getContext('2d');
+ ctx.scale(width/1000,width/1000);
+ const {sin,cos,exp}=Math;
+ const mound=(x,y,w,h)=>exp(-((x/w)**2+(y/h)**2));
+ const rise=(x,y)=>{
+   const channel=y+58*sin(x*.0064+1.2)-18*sin(x*.019);
+   const shelf=152*mound(x-510,channel-240,174,90)+93*mound(x-888,channel-123,187,132);
+   const bank=124*mound(x-868,channel-548,264,98)+80*mound(x-372,channel-692,182,83);
+   return (shelf+bank)*(1+.078*sin(x*.034+y*.021)+.052*cos(x*.017-y*.037))
+     +5*sin(x*.024+y*.05)+3*sin(x*.074-y*.01)+2*sin(x*.124+y*.09);
+ };
+ ctx.lineCap='round';
+ for(let y=16;y<800;y+=5){
+   const points=[],line=ctx.createLinearGradient(90,0,1000,0);
+   for(let x=90;x<=1000;x+=5){
+     const h=rise(x,y);
+     points.push([x,y-h]);
+     if((x-90)%35===0){
+       const intensity=clamp((h+6)/130);
+       const brightness=clamp(.08+intensity*.83+(.12+.18*intensity)*sin(y*.08+x*.012)+.09*cos(y*.036-x*.012));
+       const alpha=(.24+.6*brightness)*ease((x-108)/292)*ease((y-h-22)/150)*ease((720-y+h)/124);
+       line.addColorStop((x-90)/910,'rgba('+Math.round(18+brightness*112)+','+Math.round(116+brightness*139)+','+Math.round(161+brightness*82)+','+alpha+')');
+     }
+   }
+   ctx.beginPath();
+   points.forEach(([x,z])=>ctx.lineTo(x,z));
+   ctx.lineWidth=y%25===1?1.35:.92;
+   ctx.strokeStyle=line;ctx.stroke();
+   ctx.lineTo(1000,830);ctx.lineTo(90,830);
+   ctx.fillStyle='#06192d';ctx.fill();
+   for(let j=0;j<points.length;j+=3){
+     const [x,z]=points[j],v=ease((x-154)/222)*ease((z-20)/182)*ease((712-z)/140);
+     ctx.fillStyle='rgba(151,235,229,'+(.2+.17*sin(y+j*.05))*v+')';
+     ctx.fillRect(x,z,1.1,1.1);
+   }
+ }
+}
+const shoreObserver=new IntersectionObserver(entries=>{
+ if(entries[0].isIntersecting){
+   drawShore();
+   new ResizeObserver(drawShore).observe(shore);
+   shoreObserver.disconnect();
+ }
+},{rootMargin:'300px'});
+shoreObserver.observe(shore);
 
 // The adjacent prototype view uses the supplied photograph and a CAD still.
 const wipe=$('#wipe'),frame=$('.frame');
@@ -389,29 +603,157 @@ $$('[data-view]').forEach(btn=>btn.onclick=()=>{
  frame.classList.add('sweep');compare({build:100,both:50,cad:0}[btn.dataset.view]);
 });
 compare(50);
+// Demonstrate the draggable seam once. The real slider always takes precedence.
+let preview=[];
+const previewObserver=new IntersectionObserver(entries=>{
+ if(!entries.some(entry=>entry.intersectionRatio>=.32))return;
+ previewObserver.disconnect();
+ if(quiet.matches||!frame.animate||wipe.value!=='50')return;
+ const stops=[50,32,58,50];
+ const timing={duration:1470,delay:440,easing:'ease-in-out'};
+ const keys=style=>stops.map(x=>({...style(x),easing:'cubic-bezier(.35,0,.32,1)'}));
+ preview=[
+  $('#drawing').animate(keys(x=>({clipPath:'inset(0 0 0 '+x+'%)'})),timing),
+  $('.seam',frame).animate(keys(x=>({left:x+'%'})),timing)
+ ];
+},{threshold:.32});
+function stopPreview(){
+ previewObserver.disconnect();
+ for(const animation of preview)animation.cancel();
+ preview=[];
+}
+previewObserver.observe(frame);
+for(const event of ['pointerdown','focusin','keydown','input']){
+ $('.comparison').addEventListener(event,stopPreview,{once:true});
+}
+quiet.addEventListener('change',stopPreview,{once:true});
+const layoutObserver=new ResizeObserver(measure);
+for(const el of $$('.market-page,#prototype,#fieldwork,#mission'))layoutObserver.observe(el);
 const cinema=$('#cinema'),video=$('video',cinema);
 $$('[data-film]').forEach(b=>b.onclick=()=>{
  const model=b.dataset.film==='robot';video.src=model?'assets/robot.mp4':'assets/sampler.mp4';
  $('p',cinema).textContent=model?'Tide Trace prototype · Bench demonstration':'Water sampler · Rack and pinion in motion';
  cinema.showModal();video.play().catch(()=>{});
 });
+const fieldClips=$$('[data-field]');
+function playField(index){
+ const clip=fieldClips[index],name=$('b',clip).textContent;
+ const next=document.createElement('button');
+ next.textContent=index===fieldClips.length-1?'First clip ↺':'Next clip →';
+ next.onclick=()=>playField((index+1)%fieldClips.length);
+ cinema.classList.add('field-player');
+ cinema.setAttribute('aria-label',name+' · Field test');
+ $('p',cinema).replaceChildren(clip.dataset.note,next);
+ video.src='assets/field/'+clip.dataset.field+'.mp4';
+ if(!cinema.open)cinema.showModal();
+ else next.focus({preventScroll:true});
+ video.play().catch(()=>{});
+}
+$('#watchField').onclick=()=>playField(0);
+fieldClips.forEach((clip,i)=>clip.onclick=()=>playField(i));
+cinema.addEventListener('close',()=>{
+ if(!cinema.classList.contains('field-player'))return;
+ cinema.classList.remove('field-player');
+ cinema.setAttribute('aria-label','Prototype video');
+ $('p',cinema).replaceChildren();
+});
 $('.close',cinema).onclick=()=>cinema.close();
 cinema.addEventListener('click',e=>{if(e.target===cinema)cinema.close()});
 cinema.addEventListener('close',()=>{video.pause();video.removeAttribute('src');video.load()});
+// A fixed, credited satellite view anchors the proposed path. Station readings
+// and species pairings are fictional. S1 shows the initial visit, before three dusk revisits.
 const samples=[
- ['A · First water sample','Photograph the starting point. Save the time and location against sample A before moving on.'],
- ['B · Second water sample','Record local water conditions and check that the container label matches the second waypoint.'],
- ['C · Third water sample','Link sample C to its site photo. Log any floating litter as a sighting until a pickup is confirmed.'],
- ['D · Final water sample','Check the four container IDs against the route log before approaching the bank.'],
- ['Soil · Bank sample','Stop on a gentle slope. Record a separate soil ID and photograph the sampling spot so the team can find it again.']
+ {time:'17:30',readings:['7.3','5.8','312'],species:'Eastern golden frog',latin:'Pelophylax plancyi',file:'Rana_plancyi04.jpeg',by:'Pierre Fidenci',license:'by-sa/3.0'},
+ {time:'17:40',readings:['7.2','7.1','326'],species:'Paddy frog',latin:'Fejervarya multistriata',file:'Fejervarya_multistriata.jpg',by:'Marco Chan',license:'by/4.0'},
+ {time:'17:50',readings:['7.4','4.6','304'],species:'Asiatic toad',latin:'Bufo gargarizans',file:'Bufo_gargarizans_profile.jpg',by:'Visviva',position:'50% 4%'},
+ {time:'18:00',readings:['7.1','8.2','341'],species:'Ornate chorus frog',latin:'Microhyla fissipes',file:'Ornate_Pygmy_Frog_(Microhyla_fissipes).jpg',by:'Thomas Brown',license:'by/2.0'},
+ {time:'18:10',readings:['82','420','S1-T'],species:'Black-spotted frog',latin:'Pelophylax nigromaculatus',file:'Pelophylax_nigromaculatus_s1.JPG',by:'Alpsdake',license:'by-sa/3.0'}
 ];
-const stops=$$('.points button');
-stops.forEach((btn,i)=>btn.onclick=()=>{
- stops.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
- $('#sampleName').textContent=samples[i][0];$('#sampleText').textContent=samples[i][1];
+const waterFields=[['pH',''],['Turbidity','NTU'],['Conductivity','µS/cm']];
+const bankFields=[['Air humidity','% RH'],['Light','lux'],['Topsoil ID','']];
+const stops=$$('.points button'),arrows=$$('.step-station button'),wildlife=$('#wildlife'),photoZoom=$('#photoZoom');
+// Keep the detour and the dashed alternative visible together.
+const track=$('#waterTrack');
+
+const distance=track.getTotalLength();
+$$('.course-arrows path').forEach((arrow,i)=>{
+ const pos=distance*[.106,.368,.65,.872][i];
+ const a=track.getPointAtLength(pos),b=track.getPointAtLength(pos+1);
+ const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ arrow.setAttribute('transform','translate('+a.x+' '+a.y+') rotate('+angle+')');
 });
+let stopIndex=0;
+function selectStop(i){
+ stopIndex=(i+stops.length)%stops.length;
+ const item=samples[stopIndex],btn=stops[stopIndex],bank=stopIndex===stops.length-1;
+ stops.forEach((b,j)=>b.setAttribute('aria-pressed',String(stopIndex===j)));
+ $('#sampleText').textContent=(bank?'Bank S1 · First visit':'Water sample '+btn.textContent)+' · '+item.time;
+ $('#sampleName').textContent=item.species;
+ $('#scientific').textContent=item.latin;
+ wildlife.src=$('img',btn).src;
+ wildlife.alt=item.species+' reference photograph by '+item.by;
+ wildlife.style.objectPosition=item.position||'50% 50%';
+ const author=$('#author'),license=$('#licence');
+ author.href='https://commons.wikimedia.org/wiki/File:'+item.file;
+ author.textContent='Reference photo by '+item.by;
+ license.href=item.license?'https://creativecommons.org/licenses/'+item.license+'/':'https://commons.wikimedia.org/wiki/File:'+item.file+'#Licensing';
+ license.textContent=item.license?'CC '+item.license.replace('/',' ').toUpperCase():'Public domain';
+ const cells=(bank?bankFields:waterFields).map(([name,unit],j)=>{
+  const cell=document.createElement('div'),key=document.createElement('dt'),value=document.createElement('dd'),suffix=document.createElement('small');
+  key.textContent=name;value.textContent=item.readings[j];suffix.textContent=unit;
+  value.append(suffix);cell.append(key,value);return cell;
+ });
+ $('#measurements').replaceChildren(...cells);
+ if(!quiet.matches)wildlife.animate([{opacity:.4,transform:'scale(1.045)'},{opacity:1,transform:'scale(1)'}],{duration:390,easing:'ease-out'});
+}
+stops.forEach((btn,i)=>{
+ btn.style.left=100*Number(btn.dataset.x)/860+'%';
+ btn.style.top=100*Number(btn.dataset.y)/650+'%';
+ btn.onclick=()=>selectStop(i);
+ btn.onkeydown=e=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  e.preventDefault();selectStop(i+(e.key==='ArrowRight'?1:-1));stops[stopIndex].focus();
+ };
+});
+arrows.forEach((btn,i)=>btn.onclick=()=>selectStop(stopIndex+(i?1:-1)));
+selectStop(stops.length-1);
+$('.species-photo').onclick=()=>{
+ const img=$('img',photoZoom);
+ img.src=wildlife.src;img.alt=wildlife.alt;
+ $('#photoTitle').textContent=wildlife.alt+' · '+$('#licence').textContent;
+ photoZoom.showModal();
+};
+$('button',photoZoom).onclick=()=>photoZoom.close();
+photoZoom.onclick=e=>{if(e.target===photoZoom)photoZoom.close()};
 const strip=$('.strip'),[lastPic,nextPic]=$$('.gallery-controls button');
-function galleryState(){lastPic.disabled=strip.scrollLeft<2;nextPic.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2}
-[lastPic,nextPic].forEach((btn,i)=>btn.onclick=()=>strip.scrollBy({left:(i?1:-1)*(strip.children[1].offsetLeft-strip.children[0].offsetLeft),behavior:quiet.matches?'instant':'smooth'}));
-strip.addEventListener('scroll',galleryState,{passive:true});window.addEventListener('resize',galleryState);galleryState();
+const picks=$('.gallery-picks'),photos=$$('figure',strip);
+function scrollGallery(index){
+ const delta=photos[1].offsetLeft-photos[0].offsetLeft;
+ strip.scrollTo({left:delta*clamp(index,0,photos.length-1),behavior:quiet.matches?'instant':'smooth'});
+}
+const previews=photos.map((figure,i)=>{
+ const btn=document.createElement('button'),img=$('img',figure).cloneNode();
+ btn.type='button';btn.setAttribute('aria-label','Photo '+(i+1)+' of '+photos.length+'. '+img.alt);
+ img.alt='';btn.append(img);picks.append(btn);
+ btn.onclick=()=>scrollGallery(i);
+ return btn;
+});
+let galleryIndex=-1;
+function galleryState(){
+ const delta=photos[1].offsetLeft-photos[0].offsetLeft;
+ if(!delta)return;
+ const i=clamp(Math.round(strip.scrollLeft/delta),0,photos.length-1);
+ if(galleryIndex===i)return;
+ galleryIndex=i;
+ previews.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+ $('.gallery-count').textContent=(i+1)+' / '+photos.length;
+ lastPic.disabled=!i;nextPic.disabled=i===photos.length-1;
+}
+[lastPic,nextPic].forEach((btn,i)=>btn.onclick=()=>scrollGallery(galleryIndex+(i?1:-1)));
+strip.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();scrollGallery(galleryIndex+(e.key==='ArrowRight'?1:-1))}
+});
+strip.addEventListener('scroll',galleryState,{passive:true});
+new ResizeObserver(galleryState).observe(strip);
+galleryState();
 })();
